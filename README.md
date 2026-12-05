@@ -73,6 +73,22 @@ refuses everything else (`.env`, `vendor/`, `storage/` …).
 `flowcheck_database.sql` is a schema-only export for environments where artisan
 cannot run; prefer `php artisan migrate`.
 
+## Onboard a client
+
+Over SSH:
+
+```bash
+php artisan client:create "Kafue Forge & Engineering Ltd" admin@kafueforge.co.zm --name="Mary Banda" --industry=mining
+```
+
+Without SSH, in phpMyAdmin (SQL tab): edit the values at the top of
+`database/sql/new_client.sql`, paste it and click Go. To add a user to an
+existing company, use `database/sql/add_user.sql` (or have the company's admin
+use Settings → Users → Invite User).
+
+Both print an activation link. Send it to the person by email or WhatsApp;
+they open it, choose a password and are signed in. Each link works once.
+
 ## Connect an AI assistant (MCP)
 
 Each user creates a token under **AI assistant** (read-only, or read and approve).

@@ -14,8 +14,13 @@
 
         {{-- Logo --}}
         <div class="text-center mb-8">
-            <h1 class="text-4xl font-bold text-blue-600">{{ config('app.name') }}</h1>
-            <p class="text-gray-500 mt-2 text-sm">Procurement Management Platform</p>
+            <a href="{{ url('/') }}" class="inline-flex items-center gap-2.5">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-sm">
+                    <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/></svg>
+                </span>
+                <span class="text-3xl font-bold tracking-tight text-gray-900">{{ config('app.name') }}</span>
+            </a>
+            <p class="text-gray-500 mt-3 text-sm">Procure-to-pay for mining, construction and logistics</p>
         </div>
 
         {{-- Card --}}
@@ -85,8 +90,13 @@
             </form>
         </div>
 
-        <p class="text-center text-xs text-gray-400 mt-6">
-            &copy; {{ date('Y') }} {{ config('app.name') }} &mdash; SI 68 Compliant Procurement
+        <p class="text-center text-sm text-gray-500 mt-6">
+            No account yet? <a href="{{ url('/#pilot') }}" class="font-medium text-blue-600 hover:text-blue-700">Join the pilot programme</a>
+        </p>
+        <p class="text-center text-xs text-gray-400 mt-3">
+            <a href="{{ url('/') }}" class="hover:text-gray-600">&larr; Back to home</a>
+            <span class="mx-1.5">&middot;</span>
+            &copy; {{ date('Y') }} {{ config('app.name') }}
         </p>
     </div>
 
