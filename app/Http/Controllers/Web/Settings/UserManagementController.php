@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Web\Settings;
 
+use App\Notifications\PlatformAlert;
+use App\Support\PlatformAdmins;
 use App\Http\Controllers\Web\Controller;
 use App\Mail\InvitationMail;
 use App\Models\User;
@@ -99,6 +101,14 @@ class UserManagementController extends Controller
         ]);
 
         auth()->login($user);
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
+        PlatformAdmins::notify(new PlatformAlert(
+            'activated',
+            "{$user->name} from " . ($user->organisation?->name ?? 'no company') . ' activated their account.',
+            route('app.site-activity'),
+            email: true,
+        ), except: $user);
 
         return redirect()->route('app.dashboard')->with('success', 'Welcome to ' . config('app.name') . '!');
     }

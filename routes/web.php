@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Web\AiAccessController;
 use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\SiteActivityController;
 use App\Http\Controllers\Web\LoginController;
 use App\Http\Controllers\Web\PurchaseRequestController;
 use App\Http\Controllers\Web\PurchaseOrderController;
@@ -49,6 +50,9 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Platform owner: website visitors, sign-ins and pilot requests
+    Route::get('/site-activity', [SiteActivityController::class, 'index'])->name('site-activity');
 
     // AI assistant (MCP) access tokens — each user manages their own
     Route::get('/ai-access', [AiAccessController::class, 'index'])->name('ai-access.index');
@@ -119,6 +123,7 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 

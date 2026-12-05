@@ -120,6 +120,21 @@
                 </a>
             </div>
 
+            {{-- Platform owner only --}}
+            @if(\App\Support\PlatformAdmins::is(Auth::user()))
+            <div class="mb-1">
+                <p class="px-3 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wider mt-3 mb-1">Platform</p>
+                <a href="{{ route('app.site-activity') }}" @class(['flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors', 'bg-blue-50 text-blue-700' => request()->routeIs('app.site-activity'), 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' => !request()->routeIs('app.site-activity')])>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    Site activity
+                </a>
+                <a href="{{ route('app.waitlist.index') }}" @class(['flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors', 'bg-blue-50 text-blue-700' => request()->routeIs('app.waitlist.*'), 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' => !request()->routeIs('app.waitlist.*')])>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                    Pilot requests
+                </a>
+            </div>
+            @endif
+
             {{-- Settings --}}
             @canany(['manage_settings', 'manage_users'])
             <div class="mb-1">
@@ -151,14 +166,16 @@
 
             <div class="flex-1"></div>
 
-            {{-- Notification bell --}}
-            <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-                <button @click="open = !open" class="relative p-2 rounded-md text-gray-500 hover:bg-gray-100">
+            {{-- Notification bell: refreshes itself every 30 seconds and can show desktop alerts --}}
+            @php
+                $bellItems = Auth::user()->unreadNotifications()->latest()->limit(8)->get()->map(fn ($n) => [
+                    'id' => $n->id, 'message' => $n->data['message'] ?? 'New notification', 'url' => $n->data['url'] ?? null, 'ago' => $n->created_at->diffForHumans(),
+                ]);
+            @endphp
+            <div class="relative" x-data="notificationBell(@js(['count' => Auth::user()->unreadNotifications()->count(), 'items' => $bellItems, 'feed' => route('app.notifications.feed'), 'readBase' => url('/app/notifications')]))" @click.outside="open = false">
+                <button @click="open = !open" class="relative p-2 rounded-md text-gray-500 hover:bg-gray-100" aria-label="Notifications">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                    @php $unreadCount = Auth::user()->unreadNotifications->count(); @endphp
-                    @if($unreadCount > 0)
-                        <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">{{ $unreadCount > 9 ? '9+' : $unreadCount }}</span>
-                    @endif
+                    <span x-show="count > 0" x-cloak x-text="count > 9 ? '9+' : count" class="absolute top-1 right-1 min-w-4 h-4 px-1 bg-red-500 text-white text-xs rounded-full flex items-center justify-center"></span>
                 </button>
                 <div x-show="open" x-cloak class="absolute right-0 mt-2 w-80 bg-white rounded-lg border border-gray-200 shadow-lg z-50">
                     <div class="px-4 py-3 border-b border-gray-100 flex justify-between items-center">
@@ -166,17 +183,18 @@
                         <a href="{{ route('app.notifications.read-all') }}" onclick="event.preventDefault(); document.getElementById('read-all-form').submit();" class="text-xs text-blue-700 hover:underline">Mark all read</a>
                     </div>
                     <div class="max-h-80 overflow-y-auto divide-y divide-gray-50">
-                        @forelse(Auth::user()->unreadNotifications->take(8) as $notification)
-                            <div class="px-4 py-3 hover:bg-gray-50">
-                                <p class="text-sm text-gray-800">{{ $notification->data['message'] ?? 'New notification' }}</p>
-                                <p class="text-xs text-gray-400 mt-1">{{ $notification->created_at->diffForHumans() }}</p>
-                            </div>
-                        @empty
-                            <div class="px-4 py-6 text-center text-sm text-gray-500">No new notifications</div>
-                        @endforelse
+                        <template x-for="item in items" :key="item.id">
+                            <a :href="item.url || '{{ route('app.notifications.index') }}'" @click="markRead(item)" class="block px-4 py-3 hover:bg-gray-50">
+                                <p class="text-sm text-gray-800" x-text="item.message"></p>
+                                <p class="text-xs text-gray-400 mt-1" x-text="item.ago"></p>
+                            </a>
+                        </template>
+                        <div x-show="items.length === 0" class="px-4 py-6 text-center text-sm text-gray-500">No new notifications</div>
                     </div>
-                    <div class="px-4 py-2 border-t border-gray-100">
+                    <div class="px-4 py-2 border-t border-gray-100 flex items-center justify-between">
                         <a href="{{ route('app.notifications.index') }}" class="text-xs text-blue-700 hover:underline">View all notifications</a>
+                        <button type="button" x-show="canDesktop && permission !== 'granted'" @click="enableDesktop()" class="text-xs text-gray-600 hover:text-gray-900">Turn on desktop alerts</button>
+                        <span x-show="permission === 'granted'" class="text-xs text-green-700">Desktop alerts on</span>
                     </div>
                 </div>
             </div>

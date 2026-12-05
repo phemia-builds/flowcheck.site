@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->web(append: [\App\Http\Middleware\TrackSiteVisit::class]);
         $middleware->alias([
             'org.scoped' => \App\Http\Middleware\OrganisationScoped::class,
             'mfa.check'  => \App\Http\Middleware\CheckMfa::class,

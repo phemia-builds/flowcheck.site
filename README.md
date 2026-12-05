@@ -73,6 +73,18 @@ refuses everything else (`.env`, `vendor/`, `storage/` …).
 `flowcheck_database.sql` is a schema-only export for environments where artisan
 cannot run; prefer `php artisan migrate`.
 
+## Site activity and alerts
+
+Put your email in `PLATFORM_ADMINS` in `.env` (comma-separate several). Those
+accounts get a **Platform** menu with *Site activity* (visitors per day, where
+they come from, recent sign-ins) and *Pilot requests*, and the bell alerts them
+to new visitors (once per visitor per day, bots ignored), pilot requests,
+account activations and client sign-ins. Pilot requests and activations are
+also emailed when `NOTIFY_BY_EMAIL=true`. In the bell, *Turn on desktop alerts*
+pops up alerts on the computer while the app is open in a tab.
+
+No IP addresses are stored: each visitor is a hash that changes daily.
+
 ## Onboard a client
 
 Over SSH:
