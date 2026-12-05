@@ -4,11 +4,12 @@ build:
   commands:
     - |
       cat > .env << EOF
-      APP_NAME=FlowCheck
+      APP_NAME="${APP_NAME:-FlowCheck}"
       APP_ENV=production
       APP_KEY=${APP_KEY}
       APP_DEBUG=false
       APP_URL=https://flowcheck.site
+      APP_TIMEZONE=Africa/Lusaka
       LOG_CHANNEL=stack
       LOG_LEVEL=error
       DB_CONNECTION=mysql
@@ -17,9 +18,18 @@ build:
       DB_DATABASE=${DB_DATABASE}
       DB_USERNAME=${DB_USERNAME}
       DB_PASSWORD=${DB_PASSWORD}
-      CACHE_DRIVER=file
+      CACHE_STORE=file
       SESSION_DRIVER=file
-      QUEUE_CONNECTION=database
+      QUEUE_CONNECTION=sync
+      MAIL_MAILER=${MAIL_MAILER:-log}
+      MAIL_HOST=${MAIL_HOST}
+      MAIL_PORT=${MAIL_PORT:-587}
+      MAIL_USERNAME=${MAIL_USERNAME}
+      MAIL_PASSWORD=${MAIL_PASSWORD}
+      MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-hello@flowcheck.site}
+      MAIL_FROM_NAME="${APP_NAME:-FlowCheck}"
+      NOTIFY_BY_EMAIL=${NOTIFY_BY_EMAIL:-false}
+      WAITLIST_ADMINS=${WAITLIST_ADMINS}
       GOOGLE2FA_ENABLED=true
       SI68_COMPLIANCE_MODE=true
       CURRENCY_DEFAULT=ZMW
