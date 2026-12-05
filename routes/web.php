@@ -23,6 +23,7 @@ use App\Http\Controllers\Web\Settings\IntegrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('landing'))->name('landing');
+Route::post('/waitlist', [\App\Http\Controllers\WaitlistController::class, 'store'])->middleware('throttle:6,1')->name('waitlist.store');
 
 // Auth routes
 Route::get('/auth/login', [LoginController::class, 'show'])->name('login');
@@ -114,6 +115,9 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+
+    // Pilot waitlist (product team only)
+    Route::get('/waitlist', [\App\Http\Controllers\WaitlistController::class, 'index'])->name('waitlist.index');
 
     // Settings
     Route::get('/settings', [OrganisationController::class, 'index'])->name('settings.index');

@@ -144,7 +144,7 @@
     </div>
 
     <div class="footer">
-        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · FlowCheck Procurement System
+        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · {{ config('app.name') }}
     </div>
 </div>
 </body>

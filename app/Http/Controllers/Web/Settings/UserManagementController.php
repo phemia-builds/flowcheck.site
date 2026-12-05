@@ -93,7 +93,7 @@ class UserManagementController extends Controller
 
         auth()->login($user);
 
-        return redirect()->route('app.dashboard')->with('success', 'Welcome to FlowCheck!');
+        return redirect()->route('app.dashboard')->with('success', 'Welcome to ' . config('app.name') . '!');
     }
 
     public function deactivate(User $user): RedirectResponse

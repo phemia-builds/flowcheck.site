@@ -166,7 +166,7 @@
     </div>
 
     <div class="footer">
-        This BOQ is prepared in accordance with ZPPA regulations. · Generated {{ now()->toDateTimeString() }} · FlowCheck Procurement System
+        This BOQ is prepared in accordance with ZPPA regulations. · Generated {{ now()->toDateTimeString() }} · {{ config('app.name') }}
     </div>
 </div>
 </body>

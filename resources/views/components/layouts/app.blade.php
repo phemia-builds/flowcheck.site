@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? config('app.name', 'FlowCheck') }}</title>
+    <title>{{ $title ?? config('app.name') }}</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -23,7 +23,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
                     </svg>
                 </div>
-                <span class="text-lg font-semibold text-gray-900">FlowCheck</span>
+                <span class="text-lg font-semibold text-gray-900">{{ config('app.name') }}</span>
             </a>
         </div>
 
@@ -131,7 +131,7 @@
 
         {{-- Sidebar footer - org name --}}
         <div class="px-4 py-3 border-t border-gray-200">
-            <p class="text-xs text-gray-500 truncate">{{ Auth::user()->organisation->name ?? 'FlowCheck' }}</p>
+            <p class="text-xs text-gray-500 truncate">{{ Auth::user()->organisation->name ?? config('app.name') }}</p>
         </div>
     </aside>
 

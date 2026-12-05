@@ -20,13 +20,13 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>FlowCheck</h1>
+        <h1>{{ config('app.name') }}</h1>
         <p>Procurement Management Platform</p>
     </div>
     <div class="body">
         <p>Hello {{ $invitee->name }},</p>
         <p>
-            You have been invited to join <strong>{{ $invitee->organisation->name }}</strong> on FlowCheck.
+            You have been invited to join <strong>{{ $invitee->organisation->name }}</strong> on {{ config('app.name') }}.
             Click the button below to set up your account and get started.
         </p>
         <div class="cta">
@@ -43,7 +43,7 @@
         </p>
     </div>
     <div class="footer">
-        &copy; {{ date('Y') }} FlowCheck &mdash; Powered by Corelink
+        &copy; {{ date('Y') }} {{ config('app.name') }}
     </div>
 </div>
 </body>
