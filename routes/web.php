@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\AiAccessController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\LoginController;
 use App\Http\Controllers\Web\PurchaseRequestController;
@@ -48,6 +49,11 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // AI assistant (MCP) access tokens — each user manages their own
+    Route::get('/ai-access', [AiAccessController::class, 'index'])->name('ai-access.index');
+    Route::post('/ai-access', [AiAccessController::class, 'store'])->name('ai-access.store');
+    Route::delete('/ai-access/{token}', [AiAccessController::class, 'destroy'])->name('ai-access.destroy');
 
     // Purchase Requests
     Route::resource('purchase-requests', PurchaseRequestController::class)->only(['index', 'create', 'store', 'show']);

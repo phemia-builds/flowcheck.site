@@ -4,8 +4,14 @@ namespace App\Services;
 
 use App\Models\ApprovalLog;
 use App\Models\ApprovalWorkflow;
+use App\Models\BudgetLine;
 use App\Models\PurchaseRequest;
 use App\Models\User;
+use App\Notifications\PurchaseRequestApproved;
+use App\Notifications\PurchaseRequestRejected;
+use App\Notifications\PurchaseRequestSubmitted;
+use App\Support\Notifier;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Routes purchase requests through the organisation's approval chain.
@@ -116,5 +122,53 @@ class ApprovalWorkflowService
             'comments' => $comments,
             'timestamp' => now(),
         ]);
+    }
+
+    /**
+     * Record an approval by the current approver, advance the chain, commit
+     * budget on final approval and notify the next person. Returns the next
+     * approver, or null when the request is now fully approved.
+     */
+    public function approve(PurchaseRequest $pr, User $approver, ?string $comments = null): ?User
+    {
+        $next = DB::transaction(function () use ($pr, $approver, $comments) {
+            $this->logApproval($pr, $approver, 'approved', $comments);
+            $next = $this->moveToNextStep($pr);
+            if (!$next) {
+                $this->commitBudget($pr);
+            }
+            return $next;
+        });
+
+        if ($next) {
+            Notifier::send($next, new PurchaseRequestSubmitted($pr));
+        } else {
+            Notifier::send($pr->requester, new PurchaseRequestApproved($pr));
+        }
+
+        return $next;
+    }
+
+    public function reject(PurchaseRequest $pr, User $approver, ?string $comments = null): void
+    {
+        $this->logApproval($pr, $approver, 'rejected', $comments);
+        $pr->update(['status' => 'rejected', 'current_approver_id' => null]);
+        Notifier::send($pr->requester, new PurchaseRequestRejected($pr, $comments));
+    }
+
+    /** Reserve the approved amount against the department's budget for this year. */
+    public function commitBudget(PurchaseRequest $pr): void
+    {
+        if (!$pr->department_id) {
+            return;
+        }
+
+        $line = BudgetLine::where('organisation_id', $pr->organisation_id)
+            ->where('department_id', $pr->department_id)
+            ->where('fiscal_year', (string) now()->year)
+            ->orderByDesc('allocated_amount')
+            ->first();
+
+        $line?->increment('committed_amount', $pr->total_estimated_amount);
     }
 }

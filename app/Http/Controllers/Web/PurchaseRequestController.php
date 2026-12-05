@@ -9,8 +9,6 @@ use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Services\DocumentNumberGeneratorService;
 use App\Services\ApprovalWorkflowService;
-use App\Notifications\PurchaseRequestApproved;
-use App\Notifications\PurchaseRequestRejected;
 use App\Notifications\PurchaseRequestSubmitted;
 use App\Support\Notifier;
 use App\Traits\LogsToAudit;
@@ -158,23 +156,14 @@ class PurchaseRequestController extends Controller
         $this->authorize('approve', $purchaseRequest);
         $request->validate(['comments' => 'nullable|string|max:1000']);
 
-        $next = DB::transaction(function () use ($request, $purchaseRequest) {
-            $this->approvalService->logApproval($purchaseRequest, Auth::user(), 'approved', $request->comments);
-            $next = $this->approvalService->moveToNextStep($purchaseRequest);
-            if (!$next) {
-                $this->commitBudget($purchaseRequest);
-            }
-            return $next;
-        });
+        $next = $this->approvalService->approve($purchaseRequest, Auth::user(), $request->comments);
 
         $this->logAudit('approved', $purchaseRequest, ['status' => $purchaseRequest->status, 'step' => $purchaseRequest->approval_step]);
 
         if ($next) {
-            Notifier::send($next, new PurchaseRequestSubmitted($purchaseRequest));
             return back()->with('success', "Approved. Forwarded to {$next->name} for the next approval step.");
         }
 
-        Notifier::send($purchaseRequest->requester, new PurchaseRequestApproved($purchaseRequest));
         return back()->with('success', 'Fully approved. Procurement can now raise an RFQ or Purchase Order.');
     }
 
@@ -183,28 +172,9 @@ class PurchaseRequestController extends Controller
         $this->authorize('reject', $purchaseRequest);
         $request->validate(['comments' => 'nullable|string|max:1000']);
 
-        $this->approvalService->logApproval($purchaseRequest, Auth::user(), 'rejected', $request->comments);
-        $purchaseRequest->update(['status' => 'rejected', 'current_approver_id' => null]);
+        $this->approvalService->reject($purchaseRequest, Auth::user(), $request->comments);
         $this->logAudit('rejected', $purchaseRequest, ['comments' => $request->comments]);
 
-        Notifier::send($purchaseRequest->requester, new PurchaseRequestRejected($purchaseRequest, $request->comments));
-
         return back()->with('success', 'Purchase request rejected.');
-    }
-
-    /** Reserve the approved amount against the department's budget for this year. */
-    private function commitBudget(PurchaseRequest $pr): void
-    {
-        if (!$pr->department_id) {
-            return;
-        }
-
-        $line = BudgetLine::where('organisation_id', $pr->organisation_id)
-            ->where('department_id', $pr->department_id)
-            ->where('fiscal_year', (string) now()->year)
-            ->orderByDesc('allocated_amount')
-            ->first();
-
-        $line?->increment('committed_amount', $pr->total_estimated_amount);
     }
 }
