@@ -73,6 +73,36 @@ refuses everything else (`.env`, `vendor/`, `storage/` …).
 `flowcheck_database.sql` is a schema-only export for environments where artisan
 cannot run; prefer `php artisan migrate`.
 
+## Site activity and alerts
+
+Put your email in `PLATFORM_ADMINS` in `.env` (comma-separate several). Those
+accounts get a **Platform** menu with *Site activity* (visitors per day, where
+they come from, recent sign-ins) and *Pilot requests*, and the bell alerts them
+to new visitors (once per visitor per day, bots ignored), pilot requests,
+account activations and client sign-ins. New visitors, pilot requests and
+activations are also emailed to them once the `MAIL_*` settings point at a real
+mailbox (switches: `PLATFORM_EMAIL_ALERTS`, `EMAIL_VISITOR_ALERTS`,
+`EMAIL_SIGN_IN_ALERTS`). In the bell, *Turn on desktop alerts*
+pops up alerts on the computer while the app is open in a tab.
+
+No IP addresses are stored: each visitor is a hash that changes daily.
+
+## Onboard a client
+
+Over SSH:
+
+```bash
+php artisan client:create "Kafue Forge & Engineering Ltd" admin@kafueforge.co.zm --name="Mary Banda" --industry=mining
+```
+
+Without SSH, in phpMyAdmin (SQL tab): edit the values at the top of
+`database/sql/new_client.sql`, paste it and click Go. To add a user to an
+existing company, use `database/sql/add_user.sql` (or have the company's admin
+use Settings → Users → Invite User).
+
+Both print an activation link. Send it to the person by email or WhatsApp;
+they open it, choose a password and are signed in. Each link works once.
+
 ## Connect an AI assistant (MCP)
 
 Each user creates a token under **AI assistant** (read-only, or read and approve).

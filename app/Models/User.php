@@ -25,16 +25,20 @@ class User extends Authenticatable implements MustVerifyEmail
         'mfa_secret',
         'mfa_enabled',
         'is_active',
+        'invitation_token',
+        'email_verified_at',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'invitation_token',
         'mfa_secret',
     ];
 
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'last_login_at' => 'datetime',
         'mfa_enabled' => 'boolean',
         'is_active' => 'boolean',
     ];

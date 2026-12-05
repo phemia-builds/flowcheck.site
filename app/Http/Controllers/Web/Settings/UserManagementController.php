@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Web\Settings;
 
+use App\Notifications\PlatformAlert;
+use App\Support\PlatformAdmins;
 use App\Http\Controllers\Web\Controller;
 use App\Mail\InvitationMail;
 use App\Models\User;
@@ -63,11 +65,18 @@ class UserManagementController extends Controller
 
         $url = URL::temporarySignedRoute('invitation.accept', now()->addDays(7), ['token' => $token]);
 
-        Mail::to($user->email)->send(new InvitationMail($user, $url, Auth::user()->organisation));
+        try {
+            Mail::to($user->email)->send(new InvitationMail($user, $url, Auth::user()->organisation));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $this->logAudit('user_invited', $user, ['email' => $user->email, 'role' => $request->role]);
 
-        return redirect()->route('app.settings.users.index')->with('success', 'Invitation sent to ' . $user->email);
+        return redirect()->route('app.settings.users.index')
+            ->with('success', 'Invitation created for ' . $user->email . '.')
+            ->with('invite_link', $url)
+            ->with('invite_name', $user->name);
     }
 
     public function acceptInvitation(string $token): View
@@ -92,6 +101,14 @@ class UserManagementController extends Controller
         ]);
 
         auth()->login($user);
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+
+        PlatformAdmins::notify(new PlatformAlert(
+            'activated',
+            "{$user->name} from " . ($user->organisation?->name ?? 'no company') . ' activated their account.',
+            route('app.site-activity'),
+            email: true,
+        ), except: $user);
 
         return redirect()->route('app.dashboard')->with('success', 'Welcome to ' . config('app.name') . '!');
     }

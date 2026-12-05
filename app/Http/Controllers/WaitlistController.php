@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\WaitlistSignup;
+use App\Notifications\PlatformAlert;
+use App\Support\PlatformAdmins;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -29,10 +31,32 @@ class WaitlistController extends Controller
             'source'       => ['nullable', 'string', 'max:60'],
         ]);
 
-        WaitlistSignup::updateOrCreate(
+        $signup = WaitlistSignup::updateOrCreate(
             ['email' => strtolower($data['email']), 'company' => $data['company']],
             $data + ['email' => strtolower($data['email']), 'wants_demo' => $request->boolean('wants_demo'), 'source' => $data['source'] ?? 'website']
         );
+
+        if ($signup->wasRecentlyCreated) {
+            $sector = WaitlistSignup::SECTORS[$signup->sector] ?? $signup->sector;
+            PlatformAdmins::notify(new PlatformAlert(
+                'pilot_request',
+                "New pilot request: {$signup->name} from {$signup->company} ({$sector})" . ($signup->wants_demo ? ', wants a demo.' : '.'),
+                route('app.waitlist.index'),
+                email: true,
+                subject: "New pilot request: {$signup->name}, {$signup->company}",
+                details: [
+                    'Name' => $signup->name,
+                    'Company' => $signup->company,
+                    'Role' => $signup->role,
+                    'Sector' => $sector,
+                    'Company size' => $signup->company_size ? $signup->company_size . ' staff' : null,
+                    'Email' => $signup->email,
+                    'Phone' => $signup->phone,
+                    'Wants a demo' => $signup->wants_demo ? 'Yes' : 'No',
+                    'Biggest problem' => $signup->pain_point,
+                ],
+            ));
+        }
 
         return redirect()->to(route('landing') . '#pilot')->with('waitlist_success', true);
     }
@@ -40,7 +64,7 @@ class WaitlistController extends Controller
     /** Lead list for the product team (emails listed in WAITLIST_ADMINS). */
     public function index(Request $request)
     {
-        abort_unless(in_array(strtolower(Auth::user()->email), config('services.waitlist.admins'), true), 403);
+        abort_unless(PlatformAdmins::is(Auth::user()), 403);
 
         $signups = WaitlistSignup::latest()->get();
 
