@@ -12,15 +12,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Roles, plans and the fictional demo company only. The older sample
+        // organisations (OrganisationSeeder, UserSeeder, ...) use a shared
+        // password and must never be seeded on a live server.
         $this->call([
             RolesAndPermissionsSeeder::class,
             PlanSeeder::class,
-            OrganisationSeeder::class,
-            UserSeeder::class,
-            DepartmentSeeder::class,
-            BudgetLineSeeder::class,
-            VendorSeeder::class,
-            WorkflowSeeder::class,
             DemoDataSeeder::class,
         ]);
     }

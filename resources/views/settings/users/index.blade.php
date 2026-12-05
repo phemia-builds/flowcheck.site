@@ -11,6 +11,16 @@
         </a>
     </div>
 
+    @if(session('invite_link'))
+    <div class="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-5" x-data="{ copied: false }">
+        <p class="text-sm font-semibold text-blue-900">Send this link to {{ session('invite_name') }} by email or WhatsApp. It lets them set a password and expires in 7 days.</p>
+        <div class="mt-3 flex gap-2">
+            <input id="invite-link" readonly value="{{ session('invite_link') }}" class="flex-1 font-mono text-xs border border-blue-300 rounded-md px-3 py-2 bg-white">
+            <button type="button" @click="navigator.clipboard.writeText(document.getElementById('invite-link').value); copied = true" class="px-3 py-2 text-sm font-medium rounded-md bg-blue-700 text-white hover:bg-blue-800" x-text="copied ? 'Copied' : 'Copy'">Copy</button>
+        </div>
+    </div>
+    @endif
+
     <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
         <table class="w-full text-left">
             <thead class="bg-gray-50"><tr>

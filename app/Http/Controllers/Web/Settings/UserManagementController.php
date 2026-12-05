@@ -63,11 +63,18 @@ class UserManagementController extends Controller
 
         $url = URL::temporarySignedRoute('invitation.accept', now()->addDays(7), ['token' => $token]);
 
-        Mail::to($user->email)->send(new InvitationMail($user, $url, Auth::user()->organisation));
+        try {
+            Mail::to($user->email)->send(new InvitationMail($user, $url, Auth::user()->organisation));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         $this->logAudit('user_invited', $user, ['email' => $user->email, 'role' => $request->role]);
 
-        return redirect()->route('app.settings.users.index')->with('success', 'Invitation sent to ' . $user->email);
+        return redirect()->route('app.settings.users.index')
+            ->with('success', 'Invitation created for ' . $user->email . '.')
+            ->with('invite_link', $url)
+            ->with('invite_name', $user->name);
     }
 
     public function acceptInvitation(string $token): View
