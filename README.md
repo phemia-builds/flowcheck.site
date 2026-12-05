@@ -79,8 +79,10 @@ Put your email in `PLATFORM_ADMINS` in `.env` (comma-separate several). Those
 accounts get a **Platform** menu with *Site activity* (visitors per day, where
 they come from, recent sign-ins) and *Pilot requests*, and the bell alerts them
 to new visitors (once per visitor per day, bots ignored), pilot requests,
-account activations and client sign-ins. Pilot requests and activations are
-also emailed when `NOTIFY_BY_EMAIL=true`. In the bell, *Turn on desktop alerts*
+account activations and client sign-ins. New visitors, pilot requests and
+activations are also emailed to them once the `MAIL_*` settings point at a real
+mailbox (switches: `PLATFORM_EMAIL_ALERTS`, `EMAIL_VISITOR_ALERTS`,
+`EMAIL_SIGN_IN_ALERTS`). In the bell, *Turn on desktop alerts*
 pops up alerts on the computer while the app is open in a tab.
 
 No IP addresses are stored: each visitor is a hash that changes daily.

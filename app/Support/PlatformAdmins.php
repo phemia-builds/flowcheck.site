@@ -28,11 +28,20 @@ class PlatformAdmins
         return $user !== null && in_array(strtolower($user->email), self::emails(), true);
     }
 
+    /**
+     * Send after the response has gone to the browser, so a slow mail server
+     * never delays the visitor's page.
+     */
     public static function notify($notification, ?User $except = null): void
     {
-        $to = self::users()->reject(fn ($u) => $except && $u->id === $except->id);
-        if ($to->isNotEmpty()) {
-            Notifier::send($to->all(), $notification);
-        }
+        $exceptId = $except?->id;
+        $send = function () use ($notification, $exceptId) {
+            $to = self::users()->reject(fn ($u) => $exceptId && $u->id === $exceptId);
+            if ($to->isNotEmpty()) {
+                Notifier::send($to->all(), $notification);
+            }
+        };
+
+        app()->runningInConsole() ? $send() : app()->terminating($send);
     }
 }

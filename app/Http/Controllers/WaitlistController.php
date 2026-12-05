@@ -43,6 +43,18 @@ class WaitlistController extends Controller
                 "New pilot request: {$signup->name} from {$signup->company} ({$sector})" . ($signup->wants_demo ? ', wants a demo.' : '.'),
                 route('app.waitlist.index'),
                 email: true,
+                subject: "New pilot request: {$signup->name}, {$signup->company}",
+                details: [
+                    'Name' => $signup->name,
+                    'Company' => $signup->company,
+                    'Role' => $signup->role,
+                    'Sector' => $sector,
+                    'Company size' => $signup->company_size ? $signup->company_size . ' staff' : null,
+                    'Email' => $signup->email,
+                    'Phone' => $signup->phone,
+                    'Wants a demo' => $signup->wants_demo ? 'Yes' : 'No',
+                    'Biggest problem' => $signup->pain_point,
+                ],
             ));
         }
 

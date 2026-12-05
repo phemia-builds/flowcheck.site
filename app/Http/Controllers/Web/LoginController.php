@@ -37,6 +37,7 @@ class LoginController extends Controller
                     'signed_in',
                     "{$user->name} from " . ($user->organisation?->name ?? 'no company') . ' signed in.',
                     route('app.site-activity'),
+                    email: (bool) config('services.platform.email_sign_ins'),
                 ));
             }
 

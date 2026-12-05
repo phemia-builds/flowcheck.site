@@ -82,11 +82,22 @@ class TrackSiteVisit
             $alertsToday = SiteVisit::where('created_at', '>=', now()->startOfDay())->distinct('visitor_hash')->count('visitor_hash');
             if ($alertsToday <= config('services.platform.max_visitor_alerts_per_day')) {
                 $from = $visit->utm_source ?: ($visit->referrer_host ?: 'a direct link');
+                $page = ['/' => 'the home page', '/auth/login' => 'the sign-in page'][$path] ?? $path;
+                $device = $visit->device === 'mobile' ? 'phone' : 'computer';
                 PlatformAdmins::notify(new PlatformAlert(
                     'visitor',
-                    'New visitor on ' . (['/' => 'the home page', '/auth/login' => 'the sign-in page'][$path] ?? $path)
-                        . " from {$from} (" . ($visit->device === 'mobile' ? 'phone' : 'computer') . ($visit->country ? ", {$visit->country}" : '') . ').',
+                    "New visitor on {$page} from {$from} ({$device}" . ($visit->country ? ", {$visit->country}" : '') . ').',
                     route('app.site-activity'),
+                    email: (bool) config('services.platform.email_visitors'),
+                    subject: 'New visitor on ' . config('app.name') . " from {$from}",
+                    details: [
+                        'Page' => $page,
+                        'Came from' => $from,
+                        'Device' => $device . ($visit->browser ? " ({$visit->browser})" : ''),
+                        'Country' => $visit->country,
+                        'Time' => now()->format('D d M, H:i'),
+                        'Visitors so far today' => $alertsToday,
+                    ],
                 ));
             }
         }
