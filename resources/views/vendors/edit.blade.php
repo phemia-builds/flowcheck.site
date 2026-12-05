@@ -52,6 +52,8 @@
             </div>
         </div>
 
+        @include('vendors._compliance')
+
         <div class="bg-white rounded-lg shadow p-6 mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Bank Details</h3>
             <div class="grid grid-cols-2 gap-4">

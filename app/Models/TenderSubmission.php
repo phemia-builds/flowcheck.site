@@ -15,6 +15,8 @@ class TenderSubmission extends Model
         'tender_id',
         'vendor_id',
         'submitted_at',
+        'bid_amount',
+        'status',
         'technical_score',
         'financial_score',
         'total_score',

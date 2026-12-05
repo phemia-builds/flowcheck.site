@@ -15,6 +15,7 @@ class BoqItem extends Model
 
     protected $fillable = [
         'boq_id',
+        'category',
         'item_code',
         'description',
         'unit',
@@ -32,5 +33,17 @@ class BoqItem extends Model
     public function boq(): BelongsTo
     {
         return $this->belongsTo(Boq::class);
+    }
+
+    protected $appends = ['unit_of_measure', 'total_amount'];
+
+    public function getUnitOfMeasureAttribute(): ?string
+    {
+        return $this->unit;
+    }
+
+    public function getTotalAmountAttribute(): float
+    {
+        return (float) $this->amount;
     }
 }

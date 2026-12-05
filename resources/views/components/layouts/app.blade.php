@@ -204,6 +204,10 @@
         <main class="flex-1 overflow-y-auto">
             <div class="p-6 max-w-7xl mx-auto">
 
+                @isset($header)
+                    <div class="mb-6">{{ $header }}</div>
+                @endisset
+
                 {{-- Flash messages --}}
                 @if (session('success'))
                     <div class="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm flex items-start gap-2">

@@ -35,22 +35,30 @@ class OrganisationController extends Controller
         $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'currency' => ['required', 'string', 'max:10'],
-            'industry' => ['nullable', 'string', 'max:100'],
+            'industry' => ['nullable', 'in:mining,construction,logistics,energy,manufacturing,agriculture,other'],
             'country'  => ['nullable', 'string', 'max:10'],
-            'logo'     => ['nullable', 'file', 'mimes:jpg,jpeg,png,svg', 'max:2048'],
+            'logo'     => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'local_content_target_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'local_preference_margin'  => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'match_tolerance_pct'      => ['nullable', 'numeric', 'min:0', 'max:20'],
         ]);
 
         $logoPath = $org->settings['logo_path'] ?? null;
         if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store($org->id . '/logos', 'private');
+            $logoPath = $request->file('logo')->store($org->id . '/logos', 'local');
         }
 
         $org->update([
             'name'     => $request->name,
             'currency' => $request->currency,
             'industry' => $request->industry,
-            'country'  => $request->country,
-            'settings' => array_merge($org->settings ?? [], ['logo_path' => $logoPath]),
+            'country'  => $request->country ?: $org->country,
+            'settings' => collect($org->settings ?? [])->merge(array_filter([
+                'logo_path'                => $logoPath,
+                'local_content_target_pct' => $request->local_content_target_pct,
+                'local_preference_margin'  => $request->local_preference_margin,
+                'match_tolerance_pct'      => $request->match_tolerance_pct,
+            ], fn ($v) => $v !== null && $v !== ''))->all(),
         ]);
 
         $this->logAudit('updated', $org, ['name' => $request->name]);

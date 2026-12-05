@@ -8,12 +8,24 @@
                 <p class="text-sm text-gray-500 mt-1">Vendor: {{ $invoice->vendor->name }}</p>
             </div>
             <div class="flex gap-2">
-                @if($invoice->status === 'matched')
+                @can('approve', $invoice)
+                    @if($invoice->status === 'matched')
                     <form method="POST" action="{{ route('app.invoices.approve', $invoice) }}">
                         @csrf
-                        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm">
-                            Approve for Payment
-                        </button>
+                        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm">Approve for Payment</button>
+                    </form>
+                    @endif
+                @endcan
+                @if($invoice->status === 'approved_for_payment' && auth()->user()->hasAnyRole(['cfo', 'finance_officer', 'org_admin']))
+                    <form method="POST" action="{{ route('app.invoices.paid', $invoice) }}">
+                        @csrf
+                        <button type="submit" class="bg-blue-700 text-white px-4 py-2 rounded-lg hover:bg-blue-800 text-sm">Mark as Paid</button>
+                    </form>
+                @endif
+                @if($invoice->purchaseOrder && !in_array($invoice->status, ['approved_for_payment', 'paid']))
+                    <form method="POST" action="{{ route('app.invoices.rematch', $invoice) }}">
+                        @csrf
+                        <button type="submit" class="border border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 text-sm">Re-run Match</button>
                     </form>
                 @endif
                 <a href="{{ route('app.invoices.index') }}" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 text-sm">
@@ -103,7 +115,7 @@
 
                 @if($invoice->file_path)
                     <div class="mt-4 pt-4 border-t">
-                        <a href="{{ Storage::url($invoice->file_path) }}" target="_blank"
+                        <a href="{{ route('app.invoices.file', $invoice) }}"
                             class="inline-flex items-center gap-1 text-blue-600 hover:underline text-sm">
                             View Invoice Document &rarr;
                         </a>
@@ -113,51 +125,64 @@
 
             {{-- 3-Way Matching Results --}}
             <div class="bg-white rounded-lg shadow p-6">
-                <h3 class="text-lg font-semibold text-gray-800 mb-4">3-Way Matching Results (SI 68)</h3>
-                @forelse($invoice->matchingResults as $result)
-                    <div class="border border-gray-200 rounded-lg p-4 mb-3">
-                        <div class="grid grid-cols-3 gap-2 text-xs mb-2">
-                            <div class="text-center">
-                                <p class="text-gray-400 uppercase font-medium mb-1">Invoiced</p>
-                                <p class="font-semibold text-gray-800">{{ number_format($result->qty_invoiced, 2) }} units</p>
-                                <p class="text-gray-600">ZMW {{ number_format($result->price_invoiced, 2) }}</p>
-                            </div>
-                            <div class="text-center border-x border-gray-100">
-                                <p class="text-gray-400 uppercase font-medium mb-1">Ordered (PO)</p>
-                                <p class="font-semibold text-gray-800">{{ number_format($result->qty_ordered ?? 0, 2) }} units</p>
-                                <p class="text-gray-600">ZMW {{ number_format($result->price_po ?? 0, 2) }}</p>
-                            </div>
-                            <div class="text-center">
-                                <p class="text-gray-400 uppercase font-medium mb-1">Received (GRN)</p>
-                                <p class="font-semibold text-gray-800">{{ number_format($result->qty_received ?? 0, 2) }} units</p>
-                            </div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-1">3-Way Match</h3>
+                <p class="text-xs text-gray-500 mb-4">Purchase Order &middot; Goods Received &middot; Invoice</p>
+
+                @if($summary)
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div class="rounded-lg bg-gray-50 p-3">
+                            <p class="text-xs text-gray-500">PO value</p>
+                            <p class="text-sm font-semibold text-gray-900">ZMW {{ number_format($summary['po_total'], 2) }}</p>
                         </div>
-                        <div class="flex gap-3 mt-2">
-                            <span class="flex items-center gap-1 text-xs
-                                {{ $result->qty_match ? 'text-green-600' : 'text-red-600' }}">
-                                {{ $result->qty_match ? '✓' : '✗' }} Qty Match
-                            </span>
-                            <span class="flex items-center gap-1 text-xs
-                                {{ $result->price_match ? 'text-green-600' : 'text-red-600' }}">
-                                {{ $result->price_match ? '✓' : '✗' }} Price Match
-                            </span>
+                        <div class="rounded-lg bg-gray-50 p-3">
+                            <p class="text-xs text-gray-500">Goods received</p>
+                            <p class="text-sm font-semibold text-gray-900">ZMW {{ number_format($summary['received_value'], 2) }}</p>
                         </div>
-                        @if($result->notes)
-                            <p class="text-xs text-gray-500 mt-2 italic">{{ $result->notes }}</p>
-                        @endif
+                        <div class="rounded-lg p-3 {{ $invoice->matching_status === 'matched' ? 'bg-green-50' : ($invoice->matching_status === 'failed' ? 'bg-red-50' : 'bg-gray-50') }}">
+                            <p class="text-xs text-gray-500">Invoiced</p>
+                            <p class="text-sm font-semibold text-gray-900">ZMW {{ number_format($summary['invoice_total'], 2) }}</p>
+                        </div>
                     </div>
-                @empty
-                    @if($invoice->purchaseOrder)
-                        <div class="text-center py-6 text-sm text-gray-400">
-                            <p>Matching not yet performed.</p>
-                        </div>
+                    @if($summary['variance_pct'] !== null)
+                        <p class="text-sm mb-4 {{ $invoice->matching_status === 'matched' ? 'text-green-700' : 'text-red-700' }}">
+                            @if($invoice->matching_status === 'matched')
+                                Matched: invoice is within ±{{ number_format($summary['tolerance_pct'], 1) }}% of the value received.
+                            @else
+                                Variance of ZMW {{ number_format($summary['variance'], 2) }} ({{ sprintf('%+.1f', $summary['variance_pct']) }}%) against goods received. Tolerance is ±{{ number_format($summary['tolerance_pct'], 1) }}%. Hold payment until resolved.
+                            @endif
+                        </p>
                     @else
-                        <div class="text-center py-6 text-sm text-gray-400">
-                            <p>No PO linked — 3-way matching not applicable.</p>
-                            <p class="mt-1 text-xs">Link this invoice to a Purchase Order to enable SI 68 compliance matching.</p>
-                        </div>
+                        <p class="text-sm mb-4 text-amber-700">No goods received yet. Matching will re-run automatically when a GRN is recorded.</p>
                     @endif
-                @endforelse
+
+                    @if($invoice->matchingResults->isNotEmpty())
+                    <table class="w-full text-xs">
+                        <thead><tr class="text-gray-500 uppercase">
+                            <th class="text-left pb-2">Line</th>
+                            <th class="text-right pb-2">Ordered</th>
+                            <th class="text-right pb-2">Received</th>
+                            <th class="text-right pb-2">PO price</th>
+                            <th class="text-center pb-2">Check</th>
+                        </tr></thead>
+                        <tbody class="divide-y divide-gray-100">
+                        @foreach($invoice->matchingResults as $result)
+                            <tr>
+                                <td class="py-2 pr-2 text-gray-700">{{ $result->notes }}</td>
+                                <td class="py-2 text-right">{{ rtrim(rtrim(number_format($result->qty_ordered, 2), '0'), '.') }}</td>
+                                <td class="py-2 text-right {{ $result->qty_received < $result->qty_ordered ? 'text-amber-600' : '' }}">{{ rtrim(rtrim(number_format($result->qty_received, 2), '0'), '.') }}</td>
+                                <td class="py-2 text-right">{{ number_format($result->price_po, 2) }}</td>
+                                <td class="py-2 text-center {{ $result->qty_match && $result->price_match ? 'text-green-600' : 'text-red-600' }}">{{ $result->qty_match && $result->price_match ? '✓' : '✗' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    @endif
+                @else
+                    <div class="text-center py-6 text-sm text-gray-400">
+                        <p>No PO linked, so 3-way matching does not apply.</p>
+                        <p class="mt-1 text-xs">Link invoices to a Purchase Order so payment is only released for goods actually received.</p>
+                    </div>
+                @endif
             </div>
 
         </div>

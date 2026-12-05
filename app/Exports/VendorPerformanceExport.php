@@ -23,7 +23,7 @@ class VendorPerformanceExport implements FromCollection, WithHeadings, WithTitle
             }])
             ->withSum(['purchaseOrders as total_spend' => function ($q) {
                 $q->where('organisation_id', $this->orgId)
-                  ->whereIn('status', ['approved','partially_received','received','closed'])
+                  ->whereIn('status', \App\Models\PurchaseOrder::COMMITTED_STATUSES)
                   ->whereBetween('created_at', [$this->from, $this->to]);
             }], 'total_amount')
             ->orderByDesc('total_spend')

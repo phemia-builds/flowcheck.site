@@ -12,6 +12,9 @@ class PurchaseOrder extends Model
 {
     use HasFactory, HasUuids;
 
+    /** Statuses where money is committed to a supplier. */
+    public const COMMITTED_STATUSES = ['sent', 'acknowledged', 'partially_received', 'received', 'closed'];
+
     protected $fillable = [
         'organisation_id',
         'purchase_request_id',

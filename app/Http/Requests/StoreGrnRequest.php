@@ -17,10 +17,9 @@ class StoreGrnRequest extends FormRequest
             'delivery_note'                      => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'items'                              => ['required', 'array', 'min:1'],
             'items.*.purchase_order_item_id'     => ['required', 'uuid', 'exists:purchase_order_items,id'],
-            'items.*.description'                => ['required', 'string', 'max:500'],
-            'items.*.quantity_ordered'           => ['required', 'numeric', 'min:0'],
             'items.*.quantity_received'          => ['required', 'numeric', 'min:0'],
-            'items.*.unit_of_measure'            => ['required', 'string', 'max:50'],
+            'items.*.condition'                  => ['nullable', 'in:good,damaged,rejected'],
+            'items.*.notes'                      => ['nullable', 'string', 'max:500'],
         ];
     }
 }

@@ -28,6 +28,9 @@
                             <a href="{{ route('app.vendors.show', $vendor) }}" class="text-sm font-medium text-blue-600 hover:text-blue-900">
                                 {{ $vendor->name }}
                             </a>
+                            @if($vendor->isLocalContent())
+                                <span class="ml-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Local</span>
+                            @endif
                             @if($vendor->tax_pin)
                                 <p class="text-xs text-gray-400">PIN: {{ $vendor->tax_pin }}</p>
                             @endif

@@ -15,6 +15,7 @@ class PurchaseRequest extends Model
     protected $fillable = [
         'organisation_id',
         'department_id',
+        'site',
         'requested_by',
         'pr_number',
         'title',

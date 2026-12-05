@@ -11,6 +11,8 @@ class ApprovalLog extends Model
 {
     use HasFactory, HasUuids;
 
+    public $timestamps = false;
+
     protected $fillable = [
         'purchase_request_id',
         'step_number',

@@ -2,97 +2,119 @@
 
 namespace App\Services;
 
-use App\Models\ApprovalWorkflow;
 use App\Models\ApprovalLog;
+use App\Models\ApprovalWorkflow;
 use App\Models\PurchaseRequest;
 use App\Models\User;
 
+/**
+ * Routes purchase requests through the organisation's approval chain.
+ *
+ * `approval_step` is the zero-based index of the step currently awaiting a
+ * decision. Workflows are matched by department (specific beats global) and
+ * amount band.
+ */
 class ApprovalWorkflowService
 {
-    /**
-     * Get the next approver for a PR based on workflow rules
-     */
-    public function getNextApprover(PurchaseRequest $pr): ?User
+    public function getApplicableWorkflow(PurchaseRequest $pr): ?ApprovalWorkflow
+    {
+        $amount = (float) $pr->total_estimated_amount;
+
+        return ApprovalWorkflow::where('organisation_id', $pr->organisation_id)
+            ->where(fn ($q) => $q->whereNull('department_id')->orWhere('department_id', $pr->department_id))
+            ->where(fn ($q) => $q->whereNull('min_amount')->orWhere('min_amount', '<=', $amount))
+            ->where(fn ($q) => $q->whereNull('max_amount')->orWhere('max_amount', '>=', $amount))
+            ->orderByRaw('department_id IS NULL') // department-specific workflows first
+            ->first();
+    }
+
+    /** Resolve the approver for a given step index, or null if the chain is finished. */
+    public function approverForStep(PurchaseRequest $pr, int $stepIndex): ?User
     {
         $workflow = $this->getApplicableWorkflow($pr);
-        if (!$workflow) {
+        $steps = array_values($workflow?->steps ?? []);
+
+        if (!isset($steps[$stepIndex])) {
             return null;
         }
 
-        $steps = $workflow->steps;
-        $currentStep = $pr->approval_step;
-        $nextStepIndex = $currentStep;
+        $step = $steps[$stepIndex];
 
-        if ($nextStepIndex >= count($steps)) {
-            return null; // Approval complete
+        if (!empty($step['user_id'])) {
+            $user = User::where('organisation_id', $pr->organisation_id)
+                ->where('is_active', true)
+                ->find($step['user_id']);
+            if ($user) {
+                return $user;
+            }
         }
 
-        $nextStep = $steps[$nextStepIndex];
-        
-        if (isset($nextStep['user_id']) && $nextStep['user_id']) {
-            return User::find($nextStep['user_id']);
-        }
-
-        // Find user by role
-        if (isset($nextStep['role'])) {
+        if (!empty($step['role'])) {
             return User::where('organisation_id', $pr->organisation_id)
-                ->role($nextStep['role'])
+                ->where('is_active', true)
+                ->role($step['role'])
                 ->first();
         }
 
         return null;
     }
 
-    /**
-     * Get applicable workflow for PR
-     */
-    public function getApplicableWorkflow(PurchaseRequest $pr): ?ApprovalWorkflow
+    /** Kept for API compatibility: approver for the current step. */
+    public function getNextApprover(PurchaseRequest $pr): ?User
     {
-        $amount = $pr->total_estimated_amount;
+        return $this->approverForStep($pr, (int) $pr->approval_step);
+    }
 
-        return ApprovalWorkflow::where('organisation_id', $pr->organisation_id)
-            ->where(function ($query) use ($pr) {
-                $query->whereNull('department_id')
-                    ->orWhere('department_id', $pr->department_id);
-            })
-            ->where(function ($query) use ($amount) {
-                $query->whereNull('min_amount')
-                    ->orWhere('min_amount', '<=', $amount);
-            })
-            ->where(function ($query) use ($amount) {
-                $query->whereNull('max_amount')
-                    ->orWhere('max_amount', '>=', $amount);
-            })
-            ->first();
+    public function totalSteps(PurchaseRequest $pr): int
+    {
+        return count($this->getApplicableWorkflow($pr)?->steps ?? []);
     }
 
     /**
-     * Move PR to next approval step
+     * Start the chain. Returns the first approver, or null when no workflow
+     * applies (the request is then approved directly).
      */
-    public function moveToNextStep(PurchaseRequest $pr): void
+    public function start(PurchaseRequest $pr): ?User
     {
-        $nextApprover = $this->getNextApprover($pr);
-        
-        if ($nextApprover) {
-            $pr->increment('approval_step');
-            $pr->update(['current_approver_id' => $nextApprover->id]);
+        $pr->approval_step = 0;
+        $approver = $this->approverForStep($pr, 0);
+
+        if ($approver) {
+            $pr->update(['status' => 'under_review', 'approval_step' => 0, 'current_approver_id' => $approver->id]);
         } else {
-            // All approvals complete
-            $pr->update(['status' => 'approved']);
+            $pr->update(['status' => 'approved', 'approval_step' => 0, 'current_approver_id' => null]);
         }
+
+        return $approver;
     }
 
     /**
-     * Log an approval action
+     * Advance after the current approver signs off. Returns the next
+     * approver, or null when the request is fully approved.
      */
+    public function moveToNextStep(PurchaseRequest $pr): ?User
+    {
+        $next = (int) $pr->approval_step + 1;
+        $approver = $this->approverForStep($pr, $next);
+
+        if ($approver) {
+            $pr->update(['approval_step' => $next, 'current_approver_id' => $approver->id]);
+        } else {
+            $pr->update(['status' => 'approved', 'current_approver_id' => null]);
+        }
+
+        return $approver;
+    }
+
     public function logApproval(PurchaseRequest $pr, User $approver, string $action, ?string $comments = null): ApprovalLog
     {
         return ApprovalLog::create([
             'purchase_request_id' => $pr->id,
-            'step_number' => $pr->approval_step,
+            'step_number' => (int) $pr->approval_step + 1,
             'approver_id' => $approver->id,
             'action' => $action,
             'comments' => $comments,
+            'timestamp' => now(),
         ]);
     }
 }

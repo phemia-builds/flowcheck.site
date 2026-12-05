@@ -14,11 +14,11 @@ class StoreInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'vendor_id' => 'required|uuid|exists:vendors,id',
-            'purchase_order_id' => 'nullable|uuid|exists:purchase_orders,id',
+            'vendor_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('vendors', 'id')->where('organisation_id', $this->user()->organisation_id)],
+            'purchase_order_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('purchase_orders', 'id')->where('organisation_id', $this->user()->organisation_id)],
             'invoice_number' => 'required|string|max:70',
             'invoice_date' => 'required|date',
-            'due_date' => 'required|date|after:invoice_date',
+            'due_date' => 'required|date|after_or_equal:invoice_date',
             'total_amount' => 'required|numeric|min:0.01',
             'file' => 'nullable|file|mimes:pdf,jpg,png,jpeg|max:10240',
         ];

@@ -49,51 +49,56 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Purchase Requests
-    Route::resource('purchase-requests', PurchaseRequestController::class);
+    Route::resource('purchase-requests', PurchaseRequestController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/purchase-requests/{purchaseRequest}/submit', [PurchaseRequestController::class, 'submit'])->name('purchase-requests.submit');
     Route::post('/purchase-requests/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->name('purchase-requests.approve');
     Route::post('/purchase-requests/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('purchase-requests.reject');
 
     // Purchase Orders
-    Route::resource('purchase-orders', PurchaseOrderController::class);
+    Route::resource('purchase-orders', PurchaseOrderController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/purchase-orders/{purchaseOrder}/approve', [PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
     Route::post('/purchase-orders/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])->name('purchase-orders.cancel');
     Route::get('/purchase-orders/{purchaseOrder}/pdf', [PurchaseOrderController::class, 'pdf'])->name('purchase-orders.pdf');
 
     // RFQs
-    Route::resource('rfqs', RfqController::class);
+    Route::resource('rfqs', RfqController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/rfqs/{rfq}/quotes', [RfqController::class, 'storeQuote'])->name('rfqs.quotes.store');
     Route::post('/rfqs/{rfq}/close', [RfqController::class, 'close'])->name('rfqs.close');
     Route::post('/rfqs/{rfq}/select-quote/{quote}', [RfqController::class, 'selectQuote'])->name('rfqs.select-quote');
 
     // GRNs
-    Route::resource('grns', GrnController::class);
+    Route::resource('grns', GrnController::class)->only(['index', 'create', 'store', 'show']);
     Route::get('/grns/{grn}/pdf', [GrnController::class, 'pdf'])->name('grns.pdf');
 
     // Contracts
-    Route::resource('contracts', ContractController::class);
+    Route::resource('contracts', ContractController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/contracts/{contract}/close', [ContractController::class, 'close'])->name('contracts.close');
 
     // BOQs
-    Route::resource('boqs', BoqController::class);
+    Route::resource('boqs', BoqController::class)->except(['destroy']);
     Route::get('/boqs/{boq}/pdf', [BoqController::class, 'pdf'])->name('boqs.pdf');
 
     // Tenders
-    Route::resource('tenders', TenderController::class);
+    Route::resource('tenders', TenderController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/tenders/{tender}/submissions', [TenderController::class, 'storeSubmission'])->name('tenders.submissions.store');
     Route::post('/tenders/{tender}/publish', [TenderController::class, 'publish'])->name('tenders.publish');
     Route::post('/tenders/{tender}/close', [TenderController::class, 'close'])->name('tenders.close');
     Route::post('/tenders/{tender}/award/{submission}', [TenderController::class, 'award'])->name('tenders.award');
 
     // Vendors
-    Route::resource('vendors', VendorController::class);
+    Route::resource('vendors', VendorController::class)->except(['destroy']);
     Route::post('/vendors/{vendor}/approve', [VendorController::class, 'approve'])->name('vendors.approve');
 
     // Invoices
-    Route::resource('invoices', InvoiceController::class);
+    Route::resource('invoices', InvoiceController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('/invoices/{invoice}/approve', [InvoiceController::class, 'approve'])->name('invoices.approve');
+    Route::post('/invoices/{invoice}/rematch', [InvoiceController::class, 'rematch'])->name('invoices.rematch');
+    Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');
+    Route::post('/invoices/{invoice}/paid', [InvoiceController::class, 'markPaid'])->name('invoices.paid');
     Route::get('/invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
 
     // Budgets
-    Route::resource('budgets', BudgetController::class);
+    Route::resource('budgets', BudgetController::class)->only(['index', 'create', 'store', 'show', 'update']);
 
     // Reports
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
@@ -102,6 +107,7 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
     Route::get('/reports/invoice-aging', [ReportController::class, 'invoiceAging'])->name('reports.invoice-aging');
     Route::get('/reports/vendor-performance', [ReportController::class, 'vendorPerformance'])->name('reports.vendor-performance');
     Route::get('/reports/audit-trail', [ReportController::class, 'auditTrail'])->name('reports.audit-trail');
+    Route::get('/reports/local-content', [ReportController::class, 'localContent'])->name('reports.local-content');
     Route::get('/reports/budget-utilisation', [ReportController::class, 'budgetUtilisation'])->name('reports.budget-utilisation');
 
     // Notifications
@@ -120,9 +126,9 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
     Route::post('/settings/users/{user}/deactivate', [UserManagementController::class, 'deactivate'])->name('settings.users.deactivate');
     Route::post('/settings/users/{user}/reactivate', [UserManagementController::class, 'reactivate'])->name('settings.users.reactivate');
 
-    Route::resource('settings/departments', DepartmentController::class)->names('settings.departments');
+    Route::resource('settings/departments', DepartmentController::class)->except(['show'])->names('settings.departments');
 
-    Route::resource('settings/workflows', WorkflowController::class)->names('settings.workflows');
+    Route::resource('settings/workflows', WorkflowController::class)->except(['show'])->names('settings.workflows');
 
     Route::get('/settings/plans', [OrganisationController::class, 'plans'])->name('settings.plans');
     Route::get('/settings/integrations', [IntegrationController::class, 'index'])->name('settings.integrations');

@@ -14,7 +14,7 @@
                 </div>
             </div>
             <p class="text-2xl font-bold text-gray-900">ZMW {{ number_format($totalSpend, 0) }}</p>
-            <p class="text-xs text-gray-400 mt-1">Approved POs this year</p>
+            <p class="text-xs text-gray-400 mt-1">Committed on purchase orders this year</p>
         </div>
 
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
@@ -36,7 +36,7 @@
                 </div>
             </div>
             <p class="text-2xl font-bold text-gray-900">{{ $openPos ?? 0 }}</p>
-            <p class="text-xs text-gray-400 mt-1">Approved, awaiting receipt</p>
+            <p class="text-xs text-gray-400 mt-1">Sent to suppliers, awaiting delivery</p>
         </div>
 
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
@@ -47,7 +47,49 @@
                 </div>
             </div>
             <p class="text-2xl font-bold text-gray-900">{{ $pendingInvoices }}</p>
-            <p class="text-xs text-gray-400 mt-1">Awaiting payment approval</p>
+            <p class="text-xs text-gray-400 mt-1">Captured, not yet approved for payment</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        {{-- SI 68 local content --}}
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900">Local Content (SI 68)</h3>
+                <a href="{{ route('app.reports.local-content') }}" class="text-xs text-blue-700 hover:underline">Report</a>
+            </div>
+            <p class="mt-3 text-3xl font-bold {{ $localContentPct >= $localContentTarget ? 'text-emerald-600' : 'text-amber-600' }}">{{ number_format($localContentPct, 1) }}%</p>
+            <p class="text-xs text-gray-500 mt-1">of YTD spend with citizen-owned or citizen-empowered suppliers</p>
+            <div class="mt-3 h-2 w-full rounded-full bg-gray-100 relative">
+                <div class="h-2 rounded-full {{ $localContentPct >= $localContentTarget ? 'bg-emerald-500' : 'bg-amber-500' }}" style="width: {{ min(100, $localContentPct) }}%"></div>
+                <div class="absolute -top-1 h-4 w-0.5 bg-gray-700" style="left: {{ min(100, $localContentTarget) }}%" title="Target"></div>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">Target {{ number_format($localContentTarget, 0) }}% &middot; ZMW {{ number_format($localSpend, 0) }} local</p>
+        </div>
+
+        {{-- Invoices on hold --}}
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900">Payments on Hold</h3>
+                <a href="{{ route('app.invoices.index') }}" class="text-xs text-blue-700 hover:underline">Invoices</a>
+            </div>
+            <p class="mt-3 text-3xl font-bold {{ $onHoldCount ? 'text-red-600' : 'text-gray-900' }}">ZMW {{ number_format($onHoldValue, 0) }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ $onHoldCount }} {{ \Illuminate\Support\Str::plural('invoice', $onHoldCount) }} failed 3-way matching. Payment is blocked until resolved.</p>
+        </div>
+
+        {{-- Waiting on me --}}
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
+            <h3 class="text-sm font-semibold text-gray-900">Waiting on You</h3>
+            <div class="mt-3 space-y-2">
+                @forelse($myApprovals as $pr)
+                    <a href="{{ route('app.purchase-requests.show', $pr) }}" class="block rounded-lg border border-gray-100 px-3 py-2 hover:bg-gray-50">
+                        <div class="flex justify-between text-sm"><span class="font-medium text-gray-900 truncate">{{ $pr->title }}</span><span class="text-gray-700 whitespace-nowrap ml-2">ZMW {{ number_format($pr->total_estimated_amount, 0) }}</span></div>
+                        <p class="text-xs text-gray-500">{{ $pr->pr_number }} &middot; {{ $pr->requester?->name }}</p>
+                    </a>
+                @empty
+                    <p class="text-sm text-gray-500">Nothing needs your approval right now.</p>
+                @endforelse
+            </div>
         </div>
     </div>
 
@@ -169,10 +211,10 @@
     </div>
 
     @push('scripts')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
     <script>
+    window.addEventListener('load', function () {
     const ctx = document.getElementById('prStatusChart');
-    if (ctx) {
+    if (ctx && window.Chart) {
         new Chart(ctx, {
             type: 'doughnut',
             data: {
@@ -190,6 +232,7 @@
             }
         });
     }
+    });
     </script>
     @endpush
 </x-app-layout>

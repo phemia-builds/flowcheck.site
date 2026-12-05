@@ -4,11 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Contract;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ContractExpiringSoon extends Notification implements ShouldQueue
+class ContractExpiringSoon extends Notification
 {
     use Queueable;
 
@@ -16,7 +15,7 @@ class ContractExpiringSoon extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return \App\Support\Notifier::channels();
     }
 
     public function toMail(object $notifiable): MailMessage

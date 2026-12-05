@@ -78,8 +78,12 @@ class PurchaseOrderController extends Controller
                     'unit_of_measure'   => $item['unit_of_measure'],
                     'quantity_ordered'  => $item['quantity'],
                     'unit_price'        => $item['unit_price'],
-                    'total_price'       => $item['quantity'] * $item['unit_price'],
+                    'total'             => $item['quantity'] * $item['unit_price'],
                 ]);
+            }
+
+            if ($request->purchase_request_id) {
+                PurchaseRequest::whereKey($request->purchase_request_id)->update(['status' => 'converted_to_po']);
             }
 
             return $po;
@@ -106,6 +110,7 @@ class PurchaseOrderController extends Controller
         abort_if(!Auth::user()->can('approve_purchase_orders'), 403);
         $this->authoriseOrgAccess($purchaseOrder);
 
+        abort_if($purchaseOrder->status !== 'draft', 422, 'Only draft purchase orders can be approved.');
         $purchaseOrder->update(['status' => 'sent', 'approved_by' => Auth::id()]);
         $this->logAudit('approved', $purchaseOrder, ['status' => 'sent']);
 
@@ -134,7 +139,8 @@ class PurchaseOrderController extends Controller
         $purchaseOrder->load('vendor', 'items', 'purchaseRequest', 'approvedBy');
         $org = Auth::user()->organisation;
 
-        $pdf = Pdf::loadView('pdf.purchase-order', compact('purchaseOrder', 'org'))->setPaper('a4');
+        $po = $purchaseOrder;
+        $pdf = Pdf::loadView('pdf.purchase-order', compact('po', 'purchaseOrder', 'org'))->setPaper('a4');
 
         return $pdf->download($purchaseOrder->po_number . '.pdf');
     }

@@ -4,11 +4,10 @@ namespace App\Notifications;
 
 use App\Models\GoodsReceivedNote;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class GrnCreated extends Notification implements ShouldQueue
+class GrnCreated extends Notification
 {
     use Queueable;
 
@@ -16,7 +15,7 @@ class GrnCreated extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return \App\Support\Notifier::channels();
     }
 
     public function toMail(object $notifiable): MailMessage

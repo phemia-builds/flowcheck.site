@@ -4,11 +4,10 @@ namespace App\Notifications;
 
 use App\Models\PurchaseRequest;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class PurchaseRequestSubmitted extends Notification implements ShouldQueue
+class PurchaseRequestSubmitted extends Notification
 {
     use Queueable;
 
@@ -16,7 +15,7 @@ class PurchaseRequestSubmitted extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return \App\Support\Notifier::channels();
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -26,7 +25,7 @@ class PurchaseRequestSubmitted extends Notification implements ShouldQueue
             ->greeting("Hello {$notifiable->name},")
             ->line("A new purchase request has been submitted and requires your approval.")
             ->line("PR: **{$this->pr->pr_number}** — {$this->pr->title}")
-            ->line("Amount: ZMW " . number_format($this->pr->total_amount, 2))
+            ->line("Amount: ZMW " . number_format($this->pr->total_estimated_amount, 2))
             ->action('Review Request', route('app.purchase-requests.show', $this->pr))
             ->line('This request is pending your action.');
     }

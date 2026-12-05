@@ -15,9 +15,9 @@ class StoreRfqRequest extends FormRequest
             'title'               => ['required', 'string', 'max:255'],
             'description'         => ['nullable', 'string'],
             'deadline'            => ['required', 'date', 'after:today'],
-            'purchase_request_id' => ['nullable', 'uuid', 'exists:purchase_requests,id'],
+            'purchase_request_id' => ['nullable', 'uuid', \Illuminate\Validation\Rule::exists('purchase_requests', 'id')->where('organisation_id', Auth::user()->organisation_id)],
             'vendor_ids'          => ['required', 'array', 'min:1'],
-            'vendor_ids.*'        => ['uuid', 'exists:vendors,id'],
+            'vendor_ids.*'        => ['uuid', \Illuminate\Validation\Rule::exists('vendors', 'id')->where('organisation_id', Auth::user()->organisation_id)],
         ];
     }
 }
