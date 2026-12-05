@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>FlowCheck &mdash; Sign In</title>
+    <title>{{ config('app.name') }} &mdash; Sign In</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -14,7 +14,7 @@
 
         {{-- Logo --}}
         <div class="text-center mb-8">
-            <h1 class="text-4xl font-bold text-blue-600">FlowCheck</h1>
+            <h1 class="text-4xl font-bold text-blue-600">{{ config('app.name') }}</h1>
             <p class="text-gray-500 mt-2 text-sm">Procurement Management Platform</p>
         </div>
 
@@ -86,7 +86,7 @@
         </div>
 
         <p class="text-center text-xs text-gray-400 mt-6">
-            &copy; {{ date('Y') }} FlowCheck &mdash; SI 68 Compliant Procurement
+            &copy; {{ date('Y') }} {{ config('app.name') }} &mdash; SI 68 Compliant Procurement
         </p>
     </div>
 

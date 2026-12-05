@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Web\Controller;
 use App\Models\AuditLog;
-use App\Models\Budget;
+use App\Models\BudgetLine;
 use App\Models\Invoice;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
@@ -41,8 +41,8 @@ class ReportController extends Controller
         $to   = $request->input('to', now()->toDateString());
 
         $rows = PurchaseOrder::where('organisation_id', $org->id)
-            ->whereIn('status', ['approved', 'partially_received', 'received', 'closed'])
-            ->whereBetween('created_at', [$from, $to])
+            ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
+            ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()])
             ->with('purchaseRequest.department')
             ->get()
             ->groupBy(fn($po) => $po->purchaseRequest?->department?->name ?? 'Unassigned')
@@ -70,14 +70,14 @@ class ReportController extends Controller
         $to   = $request->input('to', now()->toDateString());
 
         $rows = PurchaseRequest::where('organisation_id', $org->id)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()])
             ->with(['department', 'requester'])
             ->orderByDesc('created_at')
             ->paginate(30)
             ->withQueryString();
 
         $summary = PurchaseRequest::where('organisation_id', $org->id)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()])
             ->select('status', DB::raw('count(*) as count'))
             ->groupBy('status')
             ->pluck('count', 'status');
@@ -113,7 +113,7 @@ class ReportController extends Controller
             });
 
         $buckets = $invoices->groupBy('aging_bucket')
-            ->map(fn($g) => ['count' => $g->count(), 'total' => $g->sum('amount')]);
+            ->map(fn($g) => ['count' => $g->count(), 'total' => $g->sum('total_amount')]);
 
         if ($request->has('export')) {
             return Excel::download(new InvoiceAgingExport($org->id), 'invoice-aging.xlsx');
@@ -132,12 +132,12 @@ class ReportController extends Controller
 
         $vendors = Vendor::where('organisation_id', $org->id)
             ->withCount(['purchaseOrders as po_count' => function ($q) use ($org, $from, $to) {
-                $q->where('organisation_id', $org->id)->whereBetween('created_at', [$from, $to]);
+                $q->where('organisation_id', $org->id)->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()]);
             }])
             ->withSum(['purchaseOrders as total_spend' => function ($q) use ($org, $from, $to) {
                 $q->where('organisation_id', $org->id)
-                  ->whereIn('status', ['approved','partially_received','received','closed'])
-                  ->whereBetween('created_at', [$from, $to]);
+                  ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
+                  ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()]);
             }], 'total_amount')
             ->orderByDesc('total_spend')
             ->paginate(25)
@@ -161,7 +161,7 @@ class ReportController extends Controller
         $userId   = $request->input('user_id');
 
         $query = AuditLog::where('organisation_id', $org->id)
-            ->whereBetween('created_at', [$from, $to])
+            ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()])
             ->with('user')
             ->orderByDesc('created_at');
 
@@ -189,21 +189,78 @@ class ReportController extends Controller
 
         $fiscalYear = $request->input('fiscal_year', now()->year);
 
-        $budgets = Budget::where('organisation_id', $org->id)
+        $budgets = BudgetLine::where('organisation_id', $org->id)
             ->where('fiscal_year', $fiscalYear)
             ->with('department')
             ->get()
             ->map(function ($b) {
-                $b->utilisation_pct = $b->total_amount > 0
-                    ? round(($b->spent_amount / $b->total_amount) * 100, 1)
-                    : 0;
+                $b->total_amount = (float) $b->allocated_amount;
+                $used = (float) $b->spent_amount + (float) $b->committed_amount;
+                $b->utilisation_pct = $b->total_amount > 0 ? round($used / $b->total_amount * 100, 1) : 0;
                 return $b;
             })
             ->sortByDesc('utilisation_pct');
 
-        $years = Budget::where('organisation_id', $org->id)
+        $years = BudgetLine::where('organisation_id', $org->id)
             ->distinct()->orderByDesc('fiscal_year')->pluck('fiscal_year');
 
         return view('reports.budget-utilisation', compact('budgets', 'years', 'fiscalYear'));
+    }
+
+    /**
+     * SI 68 of 2025 local content: share of committed spend placed with
+     * citizen-owned / citizen-empowered suppliers, split core vs non-core.
+     */
+    public function localContent(Request $request)
+    {
+        abort_if(!Auth::user()->can('view_reports'), 403);
+        $org = $this->org();
+        $from = $request->input('from', now()->startOfYear()->toDateString());
+        $to   = $request->input('to', now()->toDateString());
+        $target = (float) ($org->settings['local_content_target_pct'] ?? 20);
+
+        $pos = PurchaseOrder::where('organisation_id', $org->id)
+            ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
+            ->whereBetween('created_at', [$from, \Carbon\Carbon::parse($to)->endOfDay()])
+            ->with('vendor')
+            ->get();
+
+        $total = (float) $pos->sum('total_amount');
+        $byCategory = collect(Vendor::OWNERSHIP_CATEGORIES)->map(function ($label, $key) use ($pos, $total) {
+            $amount = (float) $pos->filter(fn ($po) => ($po->vendor?->ownership_category ?? 'local') === $key)->sum('total_amount');
+            return ['key' => $key, 'label' => $label, 'amount' => $amount, 'pct' => $total > 0 ? round($amount / $total * 100, 1) : 0];
+        })->values();
+
+        $local = (float) $pos->filter(fn ($po) => $po->vendor?->isLocalContent())->sum('total_amount');
+        $split = collect(['core' => 'Core mining goods & services', 'non_core' => 'Non-core (catering, security, haulage…)'])
+            ->map(function ($label, $key) use ($pos) {
+                $set = $pos->filter(fn ($po) => ($po->vendor?->supplier_category ?? 'core') === $key);
+                $amt = (float) $set->sum('total_amount');
+                $loc = (float) $set->filter(fn ($po) => $po->vendor?->isLocalContent())->sum('total_amount');
+                return ['label' => $label, 'amount' => $amt, 'local' => $loc, 'pct' => $amt > 0 ? round($loc / $amt * 100, 1) : 0];
+            });
+
+        $vendors = $pos->groupBy('vendor_id')->map(fn ($g) => [
+            'vendor' => $g->first()->vendor,
+            'count'  => $g->count(),
+            'amount' => (float) $g->sum('total_amount'),
+        ])->sortByDesc('amount')->values();
+
+        if ($request->has('export')) {
+            $rows = $vendors->map(fn ($v) => [
+                $v['vendor']?->name, $v['vendor']?->ownership_label, $v['vendor']?->citizen_ownership_pct,
+                $v['vendor']?->supplier_category, $v['count'], $v['amount'],
+            ]);
+            return response()->streamDownload(function () use ($rows) {
+                $out = fopen('php://output', 'w');
+                fputcsv($out, ['Supplier', 'Ownership', 'Citizen %', 'Category', 'POs', 'Amount (ZMW)']);
+                foreach ($rows as $r) { fputcsv($out, $r); }
+                fclose($out);
+            }, 'local-content-' . $from . '-to-' . $to . '.csv', ['Content-Type' => 'text/csv']);
+        }
+
+        $pct = $total > 0 ? round($local / $total * 100, 1) : 0;
+
+        return view('reports.local-content', compact('from', 'to', 'total', 'local', 'pct', 'target', 'byCategory', 'split', 'vendors'));
     }
 }

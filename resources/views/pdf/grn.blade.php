@@ -52,7 +52,7 @@
                 <div class="section-title">Receipt Details</div>
                 <table style="margin:0;">
                     <tr><td class="field-label">GRN #:</td><td class="field-value">{{ $grn->grn_number }}</td></tr>
-                    <tr><td class="field-label">Received By:</td><td class="field-value">{{ $grn->receivedBy?->name ?? '—' }}</td></tr>
+                    <tr><td class="field-label">Received By:</td><td class="field-value">{{ $grn->receivedByUser?->name ?? '—' }}</td></tr>
                     <tr><td class="field-label">Delivery Note:</td><td class="field-value">{{ $grn->delivery_note_number ?? '—' }}</td></tr>
                     <tr><td class="field-label">Condition:</td><td class="field-value">{{ ucwords(str_replace('_',' ',$grn->condition ?? 'good')) }}</td></tr>
                 </table>
@@ -112,7 +112,7 @@
     </div>
 
     <div class="footer">
-        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · FlowCheck Procurement System
+        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · {{ config('app.name') }}
     </div>
 </div>
 </body>

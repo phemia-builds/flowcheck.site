@@ -66,8 +66,8 @@
                 <div class="section-title">Order Details</div>
                 <table style="margin:0;">
                     <tr><td class="field-label">PO Date:</td><td class="field-value">{{ $po->created_at->toDateString() }}</td></tr>
-                    @if($po->delivery_date)
-                    <tr><td class="field-label">Delivery Date:</td><td class="field-value">{{ \Carbon\Carbon::parse($po->delivery_date)->toDateString() }}</td></tr>
+                    @if($po->expected_delivery_date)
+                    <tr><td class="field-label">Delivery Date:</td><td class="field-value">{{ \Carbon\Carbon::parse($po->expected_delivery_date)->toDateString() }}</td></tr>
                     @endif
                     @if($po->delivery_address)
                     <tr><td class="field-label">Deliver To:</td><td class="field-value">{{ $po->delivery_address }}</td></tr>
@@ -99,9 +99,9 @@
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $item->description }}</td>
                     <td>{{ $item->unit_of_measure ?? '—' }}</td>
-                    <td class="text-right">{{ number_format($item->quantity, 2) }}</td>
+                    <td class="text-right">{{ number_format($item->quantity_ordered, 2) }}</td>
                     <td class="text-right">{{ number_format($item->unit_price, 2) }}</td>
-                    <td class="text-right">{{ number_format($item->quantity * $item->unit_price, 2) }}</td>
+                    <td class="text-right">{{ number_format($item->quantity_ordered * $item->unit_price, 2) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -144,7 +144,7 @@
     </div>
 
     <div class="footer">
-        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · FlowCheck Procurement System
+        This is a computer-generated document. · Generated {{ now()->toDateTimeString() }} · {{ config('app.name') }}
     </div>
 </div>
 </body>

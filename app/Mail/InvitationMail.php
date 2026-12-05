@@ -24,7 +24,7 @@ class InvitationMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "You've been invited to join {$this->invitee->organisation->name} on FlowCheck",
+            subject: "You've been invited to join {$this->invitee->organisation->name} on " . config('app.name'),
         );
     }
 

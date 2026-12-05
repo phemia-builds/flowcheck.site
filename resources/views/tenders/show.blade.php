@@ -45,25 +45,36 @@
 
             {{-- Submissions --}}
             <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
-                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
-                    <h2 class="text-base font-semibold text-gray-900">Bid Submissions ({{ $tender->submissions->count() }})</h2>
+                <div class="p-6 border-b border-gray-100">
+                    <h2 class="text-base font-semibold text-gray-900">Bid Evaluation ({{ $tender->submissions->count() }})</h2>
+                    <p class="text-xs text-gray-500 mt-1">Ranked by total score: 70% technical, 30% financial (lowest bid scores 100).</p>
                 </div>
+                <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="bg-gray-50"><tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vendor</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Bid Amount</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Submitted</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                        <th class="px-6 py-3"></th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vendor</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Bid (ZMW)</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Tech</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Fin</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-4 py-3"></th>
                     </tr></thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse($tender->submissions as $submission)
+                        @forelse($tender->submissions->sortByDesc('total_score') as $submission)
                         <tr class="hover:bg-gray-50 {{ $submission->status === 'awarded' ? 'bg-green-50' : '' }}">
-                            <td class="px-6 py-3 font-medium text-gray-900">{{ $submission->vendor->name ?? 'Unknown Vendor' }}</td>
-                            <td class="px-6 py-3 text-right">ZMW {{ number_format($submission->bid_amount, 2) }}</td>
-                            <td class="px-6 py-3 text-gray-500">{{ $submission->created_at->format('d M Y') }}</td>
-                            <td class="px-6 py-3">@include('components.status-badge', ['status' => $submission->status ?? 'submitted'])</td>
-                            <td class="px-6 py-3">
+                            <td class="px-4 py-3 font-medium text-gray-900">
+                                {{ $submission->vendor->name ?? 'Unknown Vendor' }}
+                                @if($submission->vendor?->isLocalContent())
+                                    <span class="ml-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Local</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3 text-right">{{ number_format($submission->bid_amount, 2) }}</td>
+                            <td class="px-4 py-3 text-right">{{ number_format($submission->technical_score, 1) }}</td>
+                            <td class="px-4 py-3 text-right">{{ number_format($submission->financial_score, 1) }}</td>
+                            <td class="px-4 py-3 text-right font-semibold">{{ number_format($submission->total_score, 1) }}</td>
+                            <td class="px-4 py-3">@include('components.status-badge', ['status' => $submission->status ?? 'submitted'])</td>
+                            <td class="px-4 py-3">
                                 @if($tender->status === 'closed' && $submission->status !== 'awarded')
                                     @can('close_tenders')
                                     <form method="POST" action="{{ route('app.tenders.award', [$tender, $submission]) }}">
@@ -75,11 +86,36 @@
                             </td>
                         </tr>
                         @empty
-                        <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-gray-500">No bids submitted yet.</td></tr>
+                        <tr><td colspan="7" class="px-6 py-8 text-center text-sm text-gray-500">No bids recorded yet.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
+                </div>
+                @if(in_array($tender->status, ['published', 'closed']))
+                @can('create_tenders')
+                <form method="POST" action="{{ route('app.tenders.submissions.store', $tender) }}" class="p-6 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    @csrf
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Bidder</label>
+                        <select name="vendor_id" required class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                            <option value="">Select vendor</option>
+                            @foreach($vendors as $v)<option value="{{ $v->id }}">{{ $v->name }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Bid amount (ZMW)</label>
+                        <input type="number" name="bid_amount" step="0.01" min="0.01" required class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Technical score /100</label>
+                        <input type="number" name="technical_score" step="0.1" min="0" max="100" required class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-4"><button type="submit" class="px-4 py-2 bg-blue-700 text-white text-sm font-medium rounded-lg hover:bg-blue-800">Record bid</button></div>
+                </form>
+                @endcan
+                @endif
             </div>
+        </div>
         </div>
 
         <div class="space-y-4">

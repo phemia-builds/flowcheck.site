@@ -4,11 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Invoice;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class InvoiceUploaded extends Notification implements ShouldQueue
+class InvoiceUploaded extends Notification
 {
     use Queueable;
 
@@ -16,7 +15,7 @@ class InvoiceUploaded extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return \App\Support\Notifier::channels();
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -25,14 +24,14 @@ class InvoiceUploaded extends Notification implements ShouldQueue
             ->subject("Invoice Uploaded: {$this->invoice->invoice_number}")
             ->greeting("Hello {$notifiable->name},")
             ->line("An invoice has been uploaded and is pending review.")
-            ->line("Invoice: **{$this->invoice->invoice_number}** — ZMW " . number_format($this->invoice->amount, 2))
+            ->line("Invoice: **{$this->invoice->invoice_number}** — ZMW " . number_format($this->invoice->total_amount, 2))
             ->action('Review Invoice', route('app.invoices.show', $this->invoice));
     }
 
     public function toArray(object $notifiable): array
     {
         return [
-            'message'  => "Invoice {$this->invoice->invoice_number} uploaded — ZMW " . number_format($this->invoice->amount, 2) . ".",
+            'message'  => "Invoice {$this->invoice->invoice_number} uploaded — ZMW " . number_format($this->invoice->total_amount, 2) . ".",
             'url'      => route('app.invoices.show', $this->invoice),
             'model'    => 'Invoice',
             'model_id' => $this->invoice->id,

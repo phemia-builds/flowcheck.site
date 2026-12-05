@@ -31,7 +31,7 @@ class InvoicePolicy
 
     public function approve(User $user, Invoice $invoice): bool
     {
-        return $user->hasRole('cfo') &&
+        return $user->hasAnyRole(['cfo', 'org_admin']) &&
                $invoice->matching_status === 'matched' &&
                $user->organisation_id === $invoice->organisation_id;
     }

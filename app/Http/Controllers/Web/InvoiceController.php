@@ -12,10 +12,15 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
+use App\Models\User;
+use App\Notifications\InvoiceUploaded;
+use App\Support\Notifier;
+use App\Traits\LogsToAudit;
 
 class InvoiceController extends Controller
 {
+    use LogsToAudit;
+
     public function __construct(
         protected DocumentNumberGeneratorService $docService,
         protected ThreeWayMatchingService $matchingService
@@ -36,8 +41,9 @@ class InvoiceController extends Controller
     {
         $org = Auth::user()->organisation;
         $purchaseOrders = PurchaseOrder::where('organisation_id', $org->id)
-            ->where('status', '!=', 'cancelled')
-            ->get(['id', 'po_number']);
+            ->whereIn('status', ['sent', 'acknowledged', 'partially_received', 'received'])
+            ->with('vendor:id,name')
+            ->get(['id', 'po_number', 'vendor_id', 'total_amount']);
         $vendors = Vendor::where('organisation_id', $org->id)
             ->where('is_approved', true)
             ->get(['id', 'name']);
@@ -49,10 +55,16 @@ class InvoiceController extends Controller
     {
         $org = Auth::user()->organisation;
 
-        $filePath = null;
-        if ($request->hasFile('file')) {
-            $filePath = $request->file('file')->store("invoices/{$org->id}");
+        if ($request->purchase_order_id) {
+            $po = PurchaseOrder::where('organisation_id', $org->id)->findOrFail($request->purchase_order_id);
+            if ($po->vendor_id !== $request->vendor_id) {
+                return back()->withInput()->withErrors(['vendor_id' => 'The vendor must match the vendor on ' . $po->po_number . '.']);
+            }
         }
+
+        $filePath = $request->hasFile('file')
+            ? $request->file('file')->store("invoices/{$org->id}", 'local')
+            : null;
 
         $invoice = Invoice::create([
             'organisation_id' => $org->id,
@@ -66,22 +78,35 @@ class InvoiceController extends Controller
             'status' => 'received',
             'file_path' => $filePath,
         ]);
+        $this->logAudit('created', $invoice, ['amount' => $invoice->total_amount]);
 
-        // Perform 3-way matching
-        if ($request->purchase_order_id) {
-            $this->matchingService->matchInvoice($invoice);
-        }
+        $result = $this->matchingService->matchInvoice($invoice);
+
+        $approvers = User::where('organisation_id', $org->id)->role('cfo')->where('is_active', true)->get();
+        Notifier::send($approvers, new InvoiceUploaded($invoice));
 
         return redirect()->route('app.invoices.show', $invoice)
-            ->with('success', 'Invoice uploaded successfully');
+            ->with($result['matched'] ? 'success' : 'warning', 'Invoice captured. ' . ($result['reason'] ?? ''));
     }
 
     public function show(Invoice $invoice): View
     {
         $this->authorize('view', $invoice);
-        $invoice->load('vendor', 'purchaseOrder', 'matchingResults');
+        $invoice->load('vendor', 'purchaseOrder.grns', 'matchingResults');
+        $summary = $this->matchingService->summary($invoice);
 
-        return view('finance.invoices.show', compact('invoice'));
+        return view('finance.invoices.show', compact('invoice', 'summary'));
+    }
+
+    public function rematch(Invoice $invoice): RedirectResponse
+    {
+        $this->authorize('view', $invoice);
+        abort_if(in_array($invoice->status, ['approved_for_payment', 'paid']), 422, 'Approved invoices cannot be re-matched.');
+
+        $result = $this->matchingService->matchInvoice($invoice);
+        $this->logAudit('rematched', $invoice, ['matching_status' => $invoice->matching_status]);
+
+        return back()->with($result['matched'] ? 'success' : 'warning', $result['reason'] ?? 'Matching re-run.');
     }
 
     public function approve(Invoice $invoice): RedirectResponse
@@ -89,9 +114,29 @@ class InvoiceController extends Controller
         $this->authorize('approve', $invoice);
 
         $invoice->update(['status' => 'approved_for_payment']);
+        $this->logAudit('approved_for_payment', $invoice);
 
-        return redirect()->back()
-            ->with('success', 'Invoice approved for payment');
+        return redirect()->back()->with('success', 'Invoice approved for payment.');
+    }
+
+    public function markPaid(Invoice $invoice): RedirectResponse
+    {
+        abort_if(!Auth::user()->hasAnyRole(['cfo', 'finance_officer', 'org_admin']), 403);
+        abort_if($invoice->organisation_id !== Auth::user()->organisation_id, 403);
+        abort_if($invoice->status !== 'approved_for_payment', 422, 'Only invoices approved for payment can be marked as paid.');
+
+        $invoice->update(['status' => 'paid']);
+        $this->logAudit('paid', $invoice);
+
+        return back()->with('success', 'Invoice marked as paid.');
+    }
+
+    public function file(Invoice $invoice)
+    {
+        $this->authorize('view', $invoice);
+        abort_if(!$invoice->file_path || !\Illuminate\Support\Facades\Storage::disk('local')->exists($invoice->file_path), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->download($invoice->file_path);
     }
 
     public function pdf(Invoice $invoice)

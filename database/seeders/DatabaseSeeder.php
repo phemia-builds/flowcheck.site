@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             BudgetLineSeeder::class,
             VendorSeeder::class,
             WorkflowSeeder::class,
+            DemoDataSeeder::class,
         ]);
     }
 }

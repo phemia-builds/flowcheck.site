@@ -63,15 +63,16 @@ class BoqController extends Controller
                 'created_by'           => Auth::id(),
             ]);
 
-            foreach ($request->items as $item) {
+            foreach (array_values($request->items) as $n => $item) {
                 BoqItem::create([
-                    'boq_id'          => $boq->id,
-                    'category'        => $item['category'] ?? 'General',
-                    'description'     => $item['description'],
-                    'unit_of_measure' => $item['unit_of_measure'],
-                    'quantity'        => $item['quantity'],
-                    'unit_rate'       => $item['unit_rate'],
-                    'total_amount'    => ($item['quantity'] ?? 0) * ($item['unit_rate'] ?? 0),
+                    'boq_id'      => $boq->id,
+                    'item_code'   => sprintf('%02d.%03d', 1, $n + 1),
+                    'category'    => $item['category'] ?? 'General',
+                    'description' => $item['description'],
+                    'unit'        => $item['unit_of_measure'],
+                    'quantity'    => $item['quantity'],
+                    'unit_rate'   => $item['unit_rate'],
+                    'amount'      => ($item['quantity'] ?? 0) * ($item['unit_rate'] ?? 0),
                 ]);
             }
 
@@ -117,15 +118,16 @@ class BoqController extends Controller
             $boq->update(['project_name' => $request->title, 'description' => $request->description, 'total_estimated_value' => $total]);
 
             $boq->items()->delete();
-            foreach ($request->items as $item) {
+            foreach (array_values($request->items) as $n => $item) {
                 BoqItem::create([
-                    'boq_id'          => $boq->id,
-                    'category'        => $item['category'] ?? 'General',
-                    'description'     => $item['description'],
-                    'unit_of_measure' => $item['unit_of_measure'],
-                    'quantity'        => $item['quantity'],
-                    'unit_rate'       => $item['unit_rate'],
-                    'total_amount'    => ($item['quantity'] ?? 0) * ($item['unit_rate'] ?? 0),
+                    'boq_id'      => $boq->id,
+                    'item_code'   => sprintf('%02d.%03d', 1, $n + 1),
+                    'category'    => $item['category'] ?? 'General',
+                    'description' => $item['description'],
+                    'unit'        => $item['unit_of_measure'],
+                    'quantity'    => $item['quantity'],
+                    'unit_rate'   => $item['unit_rate'],
+                    'amount'      => ($item['quantity'] ?? 0) * ($item['unit_rate'] ?? 0),
                 ]);
             }
         });

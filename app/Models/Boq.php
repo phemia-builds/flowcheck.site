@@ -49,4 +49,9 @@ class Boq extends Model
     {
         return $this->hasMany(Tender::class);
     }
+
+    public function getTotalAmountAttribute(): float
+    {
+        return (float) $this->total_estimated_value;
+    }
 }

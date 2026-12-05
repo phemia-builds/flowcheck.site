@@ -47,11 +47,11 @@ class GoodsReceiptNote extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(GrnItem::class);
+        return $this->hasMany(GrnItem::class, 'grn_id');
     }
 
     public function invoiceMatching(): HasMany
     {
-        return $this->hasMany(InvoiceMatchingResult::class);
+        return $this->hasMany(InvoiceMatchingResult::class, 'grn_id');
     }
 }

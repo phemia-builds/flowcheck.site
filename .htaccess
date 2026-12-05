@@ -1,14 +1,29 @@
+# Hostinger serves this repository root as public_html. Only the contents of
+# public/ may be reachable from the web; everything else goes through Laravel.
+
+Options -Indexes -MultiViews
+
+# Never serve dotfiles (.env, .git, .hostinger.yml) or source/config files.
+<FilesMatch "(^\.|\.(env|sql|log|sqlite|yml|yaml|lock|json|md|tsv|xml|dist|sh)$|^artisan$)">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Serve real files in public_html directly (e.g. test.php, robots.txt)
-    RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^ - [L]
+    # Pass bearer tokens through to Laravel (API and MCP clients).
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Serve static assets that exist inside public/ (CSS, JS, images)
+    # Serve static assets that exist inside public/ (CSS, JS, images, favicon).
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
     RewriteRule ^(.*)$ public/$1 [L]
 
-    # Everything else goes through Laravel's front controller
+    # Refuse any other real file in the repository (vendor/, storage/, config/ ...).
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_URI} !^/(public/|index\.php$)
+    RewriteRule ^ - [F,L]
+
+    # Everything else goes through Laravel's front controller.
     RewriteRule ^ index.php [L]
 </IfModule>

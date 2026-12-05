@@ -2,9 +2,20 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "echo 'Assets pre-built'",
-        "dev": "vite"
+        "dev": "vite",
+        "build": "vite build"
     },
-    "devDependencies": {},
-    "dependencies": {}
+    "devDependencies": {
+        "@tailwindcss/forms": "^0.5.9",
+        "@tailwindcss/typography": "^0.5.15",
+        "autoprefixer": "^10.4.20",
+        "laravel-vite-plugin": "^1.0.5",
+        "postcss": "^8.4.47",
+        "tailwindcss": "^3.4.14",
+        "vite": "^5.4.10"
+    },
+    "dependencies": {
+        "alpinejs": "^3.14.3",
+        "chart.js": "^4.4.6"
+    }
 }

@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Requests\StorePurchaseRequestRequest;
-use App\Models\Budget;
+use App\Models\BudgetLine;
 use App\Models\Department;
 use App\Models\PurchaseRequest;
 use App\Models\PurchaseRequestItem;
 use App\Services\DocumentNumberGeneratorService;
 use App\Services\ApprovalWorkflowService;
+use App\Notifications\PurchaseRequestSubmitted;
+use App\Support\Notifier;
 use App\Traits\LogsToAudit;
+use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -55,18 +58,19 @@ class PurchaseRequestController extends Controller
         // Budget enforcement: warn if PR would exceed department budget
         $budgetWarning = null;
         if ($request->department_id) {
-            $budget = Budget::where('organisation_id', $org->id)
+            $budget = BudgetLine::where('organisation_id', $org->id)
                 ->where('department_id', $request->department_id)
-                ->where('fiscal_year', now()->year)
-                ->first();
+                ->where('fiscal_year', (string) now()->year)
+                ->get();
 
-            if ($budget) {
-                $remaining = $budget->total_amount - $budget->spent_amount;
+            if ($budget->isNotEmpty()) {
+                $remaining = $budget->sum('allocated_amount') - $budget->sum('committed_amount') - $budget->sum('spent_amount');
                 if ($totalAmount > $remaining) {
                     $budgetWarning = sprintf(
-                        'Warning: This request (ZMW %s) exceeds remaining budget of ZMW %s for this department.',
+                        'Heads up: this request (ZMW %s) exceeds the department\'s remaining %d budget of ZMW %s.',
                         number_format($totalAmount, 2),
-                        number_format($remaining, 2)
+                        now()->year,
+                        number_format(max($remaining, 0), 2)
                     );
                 }
             }
@@ -76,6 +80,7 @@ class PurchaseRequestController extends Controller
             $pr = PurchaseRequest::create([
                 'organisation_id' => $org->id,
                 'department_id' => $request->department_id,
+                'site' => $request->site,
                 'requested_by' => $user->id,
                 'pr_number' => $this->docService->generatePrNumber($org),
                 'title' => $request->title,
@@ -124,45 +129,52 @@ class PurchaseRequestController extends Controller
     public function show(PurchaseRequest $purchaseRequest): View
     {
         $this->authorize('view', $purchaseRequest);
-        $purchaseRequest->load('items', 'requester', 'department', 'approvalLogs.approver');
+        $purchaseRequest->load('items', 'requester', 'department', 'currentApprover', 'approvalLogs.approver', 'purchaseOrders');
 
-        return view('procurement.purchase-requests.show', compact('purchaseRequest'));
+        $totalSteps = $this->approvalService->totalSteps($purchaseRequest);
+
+        return view('procurement.purchase-requests.show', compact('purchaseRequest', 'totalSteps'));
     }
 
     public function submit(PurchaseRequest $purchaseRequest): RedirectResponse
     {
         $this->authorize('update', $purchaseRequest);
 
-        $purchaseRequest->update(['status' => 'submitted']);
-        
-        $nextApprover = $this->approvalService->getNextApprover($purchaseRequest);
-        if ($nextApprover) {
-            $purchaseRequest->update([
-                'current_approver_id' => $nextApprover->id,
-                'status' => 'under_review',
-            ]);
+        $approver = $this->approvalService->start($purchaseRequest);
+        $this->logAudit('submitted', $purchaseRequest, ['status' => $purchaseRequest->status]);
+
+        if ($approver) {
+            Notifier::send($approver, new PurchaseRequestSubmitted($purchaseRequest));
+            return back()->with('success', "Submitted. Awaiting approval from {$approver->name}.");
         }
 
-        return redirect()->back()->with('success', 'PR submitted for approval');
+        return back()->with('success', 'Submitted. No approval workflow applies to this amount, so it was approved automatically.');
     }
 
-    public function approve(PurchaseRequest $purchaseRequest): RedirectResponse
+    public function approve(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
     {
         $this->authorize('approve', $purchaseRequest);
+        $request->validate(['comments' => 'nullable|string|max:1000']);
 
-        $this->approvalService->logApproval($purchaseRequest, Auth::user(), 'approved');
-        $this->approvalService->moveToNextStep($purchaseRequest);
+        $next = $this->approvalService->approve($purchaseRequest, Auth::user(), $request->comments);
 
-        return redirect()->back()->with('success', 'PR approved');
+        $this->logAudit('approved', $purchaseRequest, ['status' => $purchaseRequest->status, 'step' => $purchaseRequest->approval_step]);
+
+        if ($next) {
+            return back()->with('success', "Approved. Forwarded to {$next->name} for the next approval step.");
+        }
+
+        return back()->with('success', 'Fully approved. Procurement can now raise an RFQ or Purchase Order.');
     }
 
-    public function reject(PurchaseRequest $purchaseRequest): RedirectResponse
+    public function reject(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
     {
         $this->authorize('reject', $purchaseRequest);
+        $request->validate(['comments' => 'nullable|string|max:1000']);
 
-        $this->approvalService->logApproval($purchaseRequest, Auth::user(), 'rejected');
-        $purchaseRequest->update(['status' => 'rejected']);
+        $this->approvalService->reject($purchaseRequest, Auth::user(), $request->comments);
+        $this->logAudit('rejected', $purchaseRequest, ['comments' => $request->comments]);
 
-        return redirect()->back()->with('success', 'PR rejected');
+        return back()->with('success', 'Purchase request rejected.');
     }
 }

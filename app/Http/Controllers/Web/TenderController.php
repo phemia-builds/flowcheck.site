@@ -76,8 +76,10 @@ class TenderController extends Controller
         abort_if($tender->organisation_id !== Auth::user()->organisation_id, 403);
 
         $tender->load('boq', 'submissions.vendor', 'createdBy');
+        $vendors = \App\Models\Vendor::where('organisation_id', $tender->organisation_id)
+            ->where('is_approved', true)->orderBy('name')->get(['id', 'name', 'ownership_category']);
 
-        return view('tenders.show', compact('tender'));
+        return view('tenders.show', compact('tender', 'vendors'));
     }
 
     public function publish(Tender $tender): RedirectResponse
@@ -102,25 +104,67 @@ class TenderController extends Controller
         return redirect()->back()->with('success', 'Tender closed.');
     }
 
+    /**
+     * Record a bid. Scores use the common 70/30 technical/financial weighting:
+     * financial score = lowest bid / this bid x 100, recalculated for every
+     * bid whenever a new one is added.
+     */
+    public function storeSubmission(\Illuminate\Http\Request $request, Tender $tender): RedirectResponse
+    {
+        abort_if(!Auth::user()->can('create_tenders'), 403);
+        abort_if($tender->organisation_id !== Auth::user()->organisation_id, 403);
+        abort_if(in_array($tender->status, ['awarded']), 422, 'This tender has already been awarded.');
+
+        $data = $request->validate([
+            'vendor_id'       => ['required', 'uuid', \Illuminate\Validation\Rule::exists('vendors', 'id')->where('organisation_id', $tender->organisation_id)],
+            'bid_amount'      => ['required', 'numeric', 'min:0.01'],
+            'technical_score' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        DB::transaction(function () use ($tender, $data) {
+            TenderSubmission::updateOrCreate(
+                ['tender_id' => $tender->id, 'vendor_id' => $data['vendor_id']],
+                $data + ['submitted_at' => now(), 'status' => 'submitted']
+            );
+            $this->rescore($tender);
+        });
+
+        $this->logAudit('bid_recorded', $tender, ['vendor_id' => $data['vendor_id'], 'bid' => $data['bid_amount']]);
+
+        return back()->with('success', 'Bid recorded and scores recalculated.');
+    }
+
+    private function rescore(Tender $tender): void
+    {
+        $subs = $tender->submissions()->get();
+        $lowest = (float) $subs->where('bid_amount', '>', 0)->min('bid_amount');
+        foreach ($subs as $sub) {
+            $financial = $lowest > 0 && $sub->bid_amount > 0 ? round($lowest / (float) $sub->bid_amount * 100, 2) : 0;
+            $sub->update([
+                'financial_score' => $financial,
+                'total_score'     => round((float) $sub->technical_score * 0.7 + $financial * 0.3, 2),
+            ]);
+        }
+    }
+
     public function award(Tender $tender, TenderSubmission $submission): RedirectResponse
     {
         abort_if(!Auth::user()->can('close_tenders'), 403);
         abort_if($tender->organisation_id !== Auth::user()->organisation_id, 403);
+        abort_if($submission->tender_id !== $tender->id, 404);
+        abort_if($tender->status === 'awarded', 422, 'This tender has already been awarded.');
 
-        DB::transaction(function () use ($tender, $submission) {
+        $contract = DB::transaction(function () use ($tender, $submission) {
             $org = Auth::user()->organisation;
-
-            $tender->submissions()->where('id', '!=', $submission->id)
-                ->update(['status' => 'unsuccessful']);
-
-            $submission->update(['status' => 'awarded']);
+            $tender->submissions()->where('id', '!=', $submission->id)->update(['status' => 'unsuccessful', 'is_awarded' => false]);
+            $submission->update(['status' => 'awarded', 'is_awarded' => true]);
             $tender->update(['status' => 'awarded']);
+            $tender->boq?->update(['status' => 'awarded']);
 
-            Contract::create([
-                'id'              => Str::uuid(),
+            return Contract::create([
                 'organisation_id' => $org->id,
                 'vendor_id'       => $submission->vendor_id,
-                'contract_number' => app(DocumentNumberGeneratorService::class)->generateContractNumber($org),
+                'contract_number' => $this->docService->generateContractNumber($org),
                 'title'           => 'Contract for ' . $tender->title,
                 'type'            => 'fixed_price',
                 'start_date'      => now(),
@@ -131,8 +175,8 @@ class TenderController extends Controller
             ]);
         });
 
-        $this->logAudit('awarded', $tender, ['submission_id' => $submission->id]);
+        $this->logAudit('awarded', $tender, ['submission_id' => $submission->id, 'contract' => $contract->contract_number]);
 
-        return redirect()->back()->with('success', 'Tender awarded and contract created.');
+        return redirect()->route('app.contracts.show', $contract)->with('success', 'Tender awarded. Contract ' . $contract->contract_number . ' created.');
     }
 }

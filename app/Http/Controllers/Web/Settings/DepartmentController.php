@@ -20,8 +20,8 @@ class DepartmentController extends Controller
     {
         abort_if(!Auth::user()->can('manage_settings'), 403);
         $org  = Auth::user()->organisation;
-        $depts = Department::where('organisation_id', $org->id)->with('manager')->paginate(20);
-        return view('settings.departments.index', compact('depts'));
+        $departments = Department::where('organisation_id', $org->id)->with('manager')->withCount('budgetLines')->paginate(20);
+        return view('settings.departments.index', compact('departments'));
     }
 
     public function create(): View

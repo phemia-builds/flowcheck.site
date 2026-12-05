@@ -34,4 +34,19 @@ class GrnItem extends Model
     {
         return $this->belongsTo(PurchaseOrderItem::class, 'po_item_id');
     }
+
+    public function getDescriptionAttribute(): ?string
+    {
+        return $this->poItem?->description;
+    }
+
+    public function getUnitOfMeasureAttribute(): ?string
+    {
+        return $this->poItem?->unit_of_measure;
+    }
+
+    public function getQuantityOrderedAttribute(): float
+    {
+        return (float) ($this->poItem?->quantity_ordered ?? 0);
+    }
 }

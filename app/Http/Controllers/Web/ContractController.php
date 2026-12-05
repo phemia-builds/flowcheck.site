@@ -51,7 +51,7 @@ class ContractController extends Controller
         $contract = DB::transaction(function () use ($request, $org) {
             $filePath = null;
             if ($request->hasFile('document')) {
-                $filePath = $request->file('document')->store($org->id . '/contracts', 'private');
+                $filePath = $request->file('document')->store($org->id . '/contracts', 'local');
             }
 
             return Contract::create([

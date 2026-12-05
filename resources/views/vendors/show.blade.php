@@ -55,6 +55,14 @@
                         <dd class="mt-1 text-sm text-gray-900">{{ $vendor->tax_pin ?? '-' }}</dd>
                     </div>
                     <div>
+                        <dt class="text-xs font-medium text-gray-500 uppercase">Ownership (SI 68)</dt>
+                        <dd class="mt-1 text-sm"><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ $vendor->isLocalContent() ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600' }}">{{ $vendor->ownership_label }}</span> <span class="text-gray-500 text-xs">{{ number_format($vendor->citizen_ownership_pct, 0) }}% citizen</span></dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-medium text-gray-500 uppercase">PACRA / ZPPA / NCC</dt>
+                        <dd class="mt-1 text-sm text-gray-900">{{ $vendor->pacra_number ?? '-' }} / {{ $vendor->zppa_reg_number ?? '-' }} / {{ $vendor->ncc_grade ?? '-' }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-xs font-medium text-gray-500 uppercase">Payment Terms</dt>
                         <dd class="mt-1 text-sm text-gray-900">{{ $vendor->payment_terms ?? '-' }}</dd>
                     </div>

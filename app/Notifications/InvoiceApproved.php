@@ -4,11 +4,10 @@ namespace App\Notifications;
 
 use App\Models\Invoice;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class InvoiceApproved extends Notification implements ShouldQueue
+class InvoiceApproved extends Notification
 {
     use Queueable;
 
@@ -16,7 +15,7 @@ class InvoiceApproved extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return \App\Support\Notifier::channels();
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -25,7 +24,7 @@ class InvoiceApproved extends Notification implements ShouldQueue
             ->subject("Invoice Approved: {$this->invoice->invoice_number}")
             ->greeting("Hello {$notifiable->name},")
             ->line("Invoice **{$this->invoice->invoice_number}** has been approved for payment.")
-            ->line("Amount: ZMW " . number_format($this->invoice->amount, 2))
+            ->line("Amount: ZMW " . number_format($this->invoice->total_amount, 2))
             ->action('View Invoice', route('app.invoices.show', $this->invoice));
     }
 

@@ -30,7 +30,7 @@ class InvoiceAgingExport implements FromCollection, WithHeadings, WithTitle
                 return [
                     'Invoice #'  => $inv->invoice_number,
                     'Vendor'     => $inv->vendor?->name,
-                    'Amount'     => $inv->amount,
+                    'Amount'     => $inv->total_amount,
                     'Status'     => ucwords(str_replace('_', ' ', $inv->status)),
                     'Due Date'   => $inv->due_date?->toDateString(),
                     'Aging'      => $bucket,

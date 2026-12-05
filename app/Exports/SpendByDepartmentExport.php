@@ -18,7 +18,7 @@ class SpendByDepartmentExport implements FromCollection, WithHeadings, WithTitle
     public function collection()
     {
         return PurchaseOrder::where('organisation_id', $this->orgId)
-            ->whereIn('status', ['approved', 'partially_received', 'received', 'closed'])
+            ->whereIn('status', \App\Models\PurchaseOrder::COMMITTED_STATUSES)
             ->whereBetween('created_at', [$this->from, $this->to])
             ->with('purchaseRequest.department')
             ->get()

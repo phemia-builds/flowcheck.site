@@ -26,16 +26,16 @@ class DashboardController extends Controller
             ->count();
 
         $totalSpend = PurchaseOrder::where('organisation_id', $org->id)
-            ->whereIn('status', ['approved', 'partially_received', 'received', 'closed'])
+            ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
             ->where('created_at', '>=', $ytd)
             ->sum('total_amount');
 
         $openPos = PurchaseOrder::where('organisation_id', $org->id)
-            ->whereIn('status', ['approved', 'partially_received'])
+            ->whereIn('status', ['sent', 'acknowledged', 'partially_received'])
             ->count();
 
         $pendingInvoices = Invoice::where('organisation_id', $org->id)
-            ->whereIn('status', ['pending', 'pending_matching', 'under_review'])
+            ->whereIn('status', ['received', 'pending_matching', 'matched', 'discrepancy'])
             ->count();
 
         $prsByStatus = PurchaseRequest::where('organisation_id', $org->id)
@@ -47,7 +47,7 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($dept) use ($org, $ytd) {
                 $spend = PurchaseOrder::where('organisation_id', $org->id)
-                    ->whereIn('status', ['approved', 'partially_received', 'received', 'closed'])
+                    ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
                     ->where('created_at', '>=', $ytd)
                     ->whereHas('purchaseRequest', fn($q) => $q->where('department_id', $dept->id))
                     ->sum('total_amount');
@@ -74,7 +74,35 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
+        // SI 68 local content: share of committed spend placed with citizen-owned/-empowered suppliers.
+        $ytdPos = PurchaseOrder::where('organisation_id', $org->id)
+            ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
+            ->where('created_at', '>=', $ytd)
+            ->with('vendor:id,ownership_category')
+            ->get(['id', 'vendor_id', 'total_amount']);
+        $localSpend = $ytdPos->filter(fn ($po) => $po->vendor?->isLocalContent())->sum('total_amount');
+        $localContentPct = $totalSpend > 0 ? round($localSpend / $totalSpend * 100, 1) : 0;
+        $localContentTarget = (float) ($org->settings['local_content_target_pct'] ?? 20);
+
+        $onHold = Invoice::where('organisation_id', $org->id)->where('status', 'discrepancy');
+        $onHoldCount = (clone $onHold)->count();
+        $onHoldValue = (clone $onHold)->sum('total_amount');
+
+        $myApprovals = PurchaseRequest::where('organisation_id', $org->id)
+            ->where('current_approver_id', $user->id)
+            ->whereIn('status', ['submitted', 'under_review'])
+            ->with('requester', 'department')
+            ->latest()
+            ->take(5)
+            ->get();
+
         return view('analytics.dashboard', compact(
+            'localSpend',
+            'localContentPct',
+            'localContentTarget',
+            'onHoldCount',
+            'onHoldValue',
+            'myApprovals',
             'pendingPrs',
             'totalSpend',
             'openPos',

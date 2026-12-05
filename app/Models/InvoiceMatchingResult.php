@@ -11,6 +11,8 @@ class InvoiceMatchingResult extends Model
 {
     use HasFactory, HasUuids;
 
+    public $timestamps = false;
+
     protected $fillable = [
         'invoice_id',
         'po_id',
