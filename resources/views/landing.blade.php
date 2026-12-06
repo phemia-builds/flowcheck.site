@@ -74,8 +74,6 @@
                 <a href="#how" class="rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-bold hover:border-slate-300">See how it works</a>
             </div>
             <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
-                <li class="flex items-center gap-1.5"><svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Kwacha-first</li>
-                <li class="flex items-center gap-1.5"><svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Works in a browser on site</li>
                 <li class="flex items-center gap-1.5"><svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Full audit trail</li>
             </ul>
         </div>

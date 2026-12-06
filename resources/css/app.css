@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+[x-cloak] { display: none !important; }
+
 :root {
     --primary: #2563EB;
     --secondary: #0F172A;
