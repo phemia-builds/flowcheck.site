@@ -58,61 +58,24 @@
 
 {{-- Hero --}}
 <section class="bg-gradient-to-br from-blue-50/60 via-white to-emerald-50/40 pt-28 pb-16 md:pt-36 md:pb-24">
-    <div class="mx-auto grid max-w-7xl items-center gap-12 px-5 lg:grid-cols-2">
-        <div>
+    <div class="mx-auto max-w-7xl px-5">
+        <div class="mx-auto max-w-3xl text-center">
             <p class="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
                 <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Built in Zambia &middot; SI 68 local-content ready
             </p>
             <h1 class="text-4xl font-bold leading-[1.08] tracking-tight md:text-6xl">
                 Pay only for what <span class="text-blue-600">actually arrived.</span>
             </h1>
-            <p class="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
+            <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-600">
                 {{ $brand }} takes every purchase from request to payment — approvals, quotes, purchase orders, goods receipt and 3-way invoice matching — and reports your local-content spend as you go. Built for mines, contractors and logistics companies.
             </p>
-            <div class="mt-8 flex flex-wrap gap-3">
+            <div class="mt-8 flex flex-wrap justify-center gap-3">
                 <a href="#pilot" class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700">Join the pilot programme</a>
                 <a href="#how" class="rounded-xl border-2 border-slate-200 bg-white px-6 py-3 text-sm font-bold hover:border-slate-300">See how it works</a>
             </div>
-            <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-500">
+            <ul class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-slate-500">
                 <li class="flex items-center gap-1.5"><svg class="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>Full audit trail</li>
             </ul>
-        </div>
-
-        {{-- Product preview built from real screens --}}
-        <div class="relative">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-900/10">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-medium text-slate-500">RFQ-2026-00002 &middot; Forged grinding media</p>
-                        <p class="text-sm font-bold">Quote comparison</p>
-                    </div>
-                    <span class="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">15% local preference</span>
-                </div>
-                <div class="mt-4 space-y-2 text-sm">
-                    <div class="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                        <div><p class="font-semibold">Kafue Forge &amp; Engineering</p><p class="text-xs text-emerald-700">Citizen-owned &middot; Ranked #1</p></div>
-                        <p class="font-bold">K2,410,000</p>
-                    </div>
-                    <div class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5">
-                        <div><p class="font-semibold">Chingola Mill Supplies</p><p class="text-xs text-emerald-700">Citizen-empowered</p></div>
-                        <p class="font-semibold text-slate-700">K2,455,000</p>
-                    </div>
-                    <div class="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5">
-                        <div><p class="font-semibold">Transvaal Grinding Media</p><p class="text-xs text-slate-500">Foreign &middot; evaluated at K2,604,750</p></div>
-                        <p class="font-semibold text-slate-700">K2,265,000</p>
-                    </div>
-                </div>
-            </div>
-            <div class="relative z-10 -mt-5 ml-6 w-72 rounded-2xl border border-red-100 bg-white p-4 shadow-xl shadow-slate-900/10 md:-ml-8">
-                <p class="text-xs font-semibold uppercase tracking-wide text-red-600">Payment on hold</p>
-                <p class="mt-1 text-sm font-bold">OTR tyres 27.00R49 &times; 6</p>
-                <div class="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                    <div class="rounded bg-slate-50 p-1.5"><p class="text-slate-500">Ordered</p><p class="font-bold">6</p></div>
-                    <div class="rounded bg-amber-50 p-1.5"><p class="text-slate-500">Received</p><p class="font-bold text-amber-700">4</p></div>
-                    <div class="rounded bg-red-50 p-1.5"><p class="text-slate-500">Invoiced</p><p class="font-bold text-red-700">6</p></div>
-                </div>
-                <p class="mt-2 text-xs text-slate-500">K796,000 not released until the balance arrives.</p>
-            </div>
         </div>
     </div>
 </section>
