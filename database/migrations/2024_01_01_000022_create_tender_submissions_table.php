@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('tender_submissions', function (Blueprint $table) {
+        if (!Schema::hasTable('tender_submissions')) Schema::create('tender_submissions', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('tender_id');
             $table->uuid('vendor_id');

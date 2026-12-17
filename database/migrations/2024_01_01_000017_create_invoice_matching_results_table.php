@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('invoice_matching_results', function (Blueprint $table) {
+        if (!Schema::hasTable('invoice_matching_results')) Schema::create('invoice_matching_results', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('invoice_id');
             $table->uuid('po_id')->nullable();

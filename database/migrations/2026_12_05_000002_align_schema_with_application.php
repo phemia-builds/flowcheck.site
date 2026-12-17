@@ -19,28 +19,25 @@ return new class extends Migration
             $table->string('industry', 40)->default('other')->change();
         });
 
-        Schema::table('vendors', function (Blueprint $table) {
-            $table->string('pacra_number')->nullable()->after('tax_pin');
-            // citizen_owned (>50% Zambian), citizen_empowered (25-50%), local (registered in ZM), foreign
-            $table->string('ownership_category', 30)->default('local')->after('pacra_number');
-            $table->decimal('citizen_ownership_pct', 5, 2)->default(0)->after('ownership_category');
-            $table->string('supplier_category', 20)->default('core')->after('citizen_ownership_pct'); // core | non_core
-            $table->string('province')->nullable()->after('address');
-            $table->string('ncc_grade')->nullable()->after('zppa_reg_class');
-        });
+        // Each column is added only if missing, so this also runs safely on
+        // databases created from an older SQL export.
+        $add = function (string $table, string $column, callable $define): void {
+            if (!Schema::hasColumn($table, $column)) {
+                Schema::table($table, fn (Blueprint $t) => $define($t));
+            }
+        };
 
-        Schema::table('purchase_requests', function (Blueprint $table) {
-            $table->string('site')->nullable()->after('department_id');
-        });
-
-        Schema::table('boq_items', function (Blueprint $table) {
-            $table->string('category')->default('General')->after('boq_id');
-        });
-
-        Schema::table('tender_submissions', function (Blueprint $table) {
-            $table->decimal('bid_amount', 15, 2)->nullable()->after('submitted_at');
-            $table->string('status', 20)->default('submitted')->after('is_awarded');
-        });
+        // citizen_owned (>50% Zambian), citizen_empowered (25-50%), local (registered in ZM), foreign
+        $add('vendors', 'pacra_number', fn ($t) => $t->string('pacra_number')->nullable());
+        $add('vendors', 'ownership_category', fn ($t) => $t->string('ownership_category', 30)->default('local'));
+        $add('vendors', 'citizen_ownership_pct', fn ($t) => $t->decimal('citizen_ownership_pct', 5, 2)->default(0));
+        $add('vendors', 'supplier_category', fn ($t) => $t->string('supplier_category', 20)->default('core')); // core | non_core
+        $add('vendors', 'province', fn ($t) => $t->string('province')->nullable());
+        $add('vendors', 'ncc_grade', fn ($t) => $t->string('ncc_grade')->nullable());
+        $add('purchase_requests', 'site', fn ($t) => $t->string('site')->nullable());
+        $add('boq_items', 'category', fn ($t) => $t->string('category')->default('General'));
+        $add('tender_submissions', 'bid_amount', fn ($t) => $t->decimal('bid_amount', 15, 2)->nullable());
+        $add('tender_submissions', 'status', fn ($t) => $t->string('status', 20)->default('submitted'));
 
         if (!Schema::hasTable('waitlist_signups')) {
             Schema::create('waitlist_signups', function (Blueprint $table) {

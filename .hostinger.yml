@@ -36,3 +36,8 @@ build:
       SI68_COMPLIANCE_MODE=true
       CURRENCY_DEFAULT=ZMW
       EOF
+    # Bring the database up to date on every deploy. Migrations skip anything
+    # that already exists, so this is safe to repeat. A failure here does not
+    # stop the deploy; run the same command over SSH to see the error.
+    - php artisan migrate --force --no-interaction || echo "Database update did not complete"
+    - php artisan optimize:clear || true

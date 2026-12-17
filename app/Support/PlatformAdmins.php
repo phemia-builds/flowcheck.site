@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * The people who run the platform itself (not a client's admins): anyone
@@ -36,9 +38,20 @@ class PlatformAdmins
     {
         $exceptId = $except?->id;
         $send = function () use ($notification, $exceptId) {
-            $to = self::users()->reject(fn ($u) => $exceptId && $u->id === $exceptId);
+            $users = self::users();
+            $to = $users->reject(fn ($u) => $exceptId && $u->id === $exceptId);
             if ($to->isNotEmpty()) {
                 Notifier::send($to->all(), $notification);
+            }
+
+            // Listed addresses with no active account still get the email.
+            $withoutAccount = array_diff(self::emails(), $users->map(fn ($u) => strtolower($u->email))->all());
+            if ($withoutAccount) {
+                try {
+                    Notification::route('mail', array_values($withoutAccount))->notify($notification);
+                } catch (\Throwable $e) {
+                    Log::warning('Platform alert email failed: ' . $e->getMessage());
+                }
             }
         };
 
