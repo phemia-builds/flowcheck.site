@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('document_sequences', function (Blueprint $table) {
+        if (!Schema::hasTable('document_sequences')) Schema::create('document_sequences', function (Blueprint $table) {
             $table->uuid('organisation_id')->primary();
             $table->integer('pr_sequence')->default(1);
             $table->integer('po_sequence')->default(1);

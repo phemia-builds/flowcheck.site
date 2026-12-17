@@ -7,6 +7,8 @@ use App\Notifications\PlatformAlert;
 use App\Support\PlatformAdmins;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 class WaitlistController extends Controller
@@ -31,31 +33,48 @@ class WaitlistController extends Controller
             'source'       => ['nullable', 'string', 'max:60'],
         ]);
 
-        $signup = WaitlistSignup::updateOrCreate(
-            ['email' => strtolower($data['email']), 'company' => $data['company']],
-            $data + ['email' => strtolower($data['email']), 'wants_demo' => $request->boolean('wants_demo'), 'source' => $data['source'] ?? 'website']
+        $data['email'] = strtolower($data['email']);
+        $data['wants_demo'] = $request->boolean('wants_demo');
+        $data['source'] = $data['source'] ?? 'website';
+        $sector = WaitlistSignup::SECTORS[$data['sector']] ?? $data['sector'];
+        $alert = fn () => new PlatformAlert(
+            'pilot_request',
+            "New pilot request: {$data['name']} from {$data['company']} ({$sector})" . ($data['wants_demo'] ? ', wants a demo.' : '.'),
+            route('app.waitlist.index'),
+            email: true,
+            subject: "New pilot request: {$data['name']}, {$data['company']}",
+            details: [
+                'Name' => $data['name'],
+                'Company' => $data['company'],
+                'Role' => $data['role'] ?? null,
+                'Sector' => $sector,
+                'Company size' => !empty($data['company_size']) ? $data['company_size'] . ' staff' : null,
+                'Email' => $data['email'],
+                'Phone' => $data['phone'] ?? null,
+                'Wants a demo' => $data['wants_demo'] ? 'Yes' : 'No',
+                'Biggest problem' => $data['pain_point'] ?? null,
+            ],
         );
 
-        if ($signup->wasRecentlyCreated) {
-            $sector = WaitlistSignup::SECTORS[$signup->sector] ?? $signup->sector;
-            PlatformAdmins::notify(new PlatformAlert(
-                'pilot_request',
-                "New pilot request: {$signup->name} from {$signup->company} ({$sector})" . ($signup->wants_demo ? ', wants a demo.' : '.'),
-                route('app.waitlist.index'),
-                email: true,
-                subject: "New pilot request: {$signup->name}, {$signup->company}",
-                details: [
-                    'Name' => $signup->name,
-                    'Company' => $signup->company,
-                    'Role' => $signup->role,
-                    'Sector' => $sector,
-                    'Company size' => $signup->company_size ? $signup->company_size . ' staff' : null,
-                    'Email' => $signup->email,
-                    'Phone' => $signup->phone,
-                    'Wants a demo' => $signup->wants_demo ? 'Yes' : 'No',
-                    'Biggest problem' => $signup->pain_point,
-                ],
-            ));
+        try {
+            $signup = WaitlistSignup::updateOrCreate(
+                ['email' => $data['email'], 'company' => $data['company']],
+                $data,
+            );
+            if ($signup->wasRecentlyCreated) {
+                PlatformAdmins::notify($alert());
+            }
+        } catch (\Throwable $e) {
+            // Saving failed (for example the database is not up to date).
+            // Never lose the lead: log it and email it straight to the owners.
+            Log::error('Pilot request could not be saved', ['error' => $e->getMessage(), 'signup' => $data]);
+            if ($emails = PlatformAdmins::emails()) {
+                try {
+                    Notification::route('mail', $emails)->notify($alert());
+                } catch (\Throwable $mailError) {
+                    Log::error('Pilot request email failed', ['error' => $mailError->getMessage()]);
+                }
+            }
         }
 
         return redirect()->to(route('landing') . '#pilot')->with('waitlist_success', true);

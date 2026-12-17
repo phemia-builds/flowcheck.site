@@ -26,7 +26,7 @@ build:
       MAIL_PORT=${MAIL_PORT:-465}
       MAIL_SCHEME=${MAIL_SCHEME:-smtps}
       MAIL_USERNAME=${MAIL_USERNAME}
-      MAIL_PASSWORD=${MAIL_PASSWORD}
+      MAIL_PASSWORD="${MAIL_PASSWORD}"
       MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-hello@flowcheck.site}
       MAIL_FROM_NAME="${APP_NAME:-FlowCheck}"
       NOTIFY_BY_EMAIL=${NOTIFY_BY_EMAIL:-false}
@@ -36,3 +36,8 @@ build:
       SI68_COMPLIANCE_MODE=true
       CURRENCY_DEFAULT=ZMW
       EOF
+    # Bring the database up to date on every deploy. Migrations skip anything
+    # that already exists, so this is safe to repeat. A failure here does not
+    # stop the deploy; run the same command over SSH to see the error.
+    - php artisan migrate --force --no-interaction || echo "Database update did not complete"
+    - php artisan optimize:clear || true

@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('approval_workflows', function (Blueprint $table) {
+        if (!Schema::hasTable('approval_workflows')) Schema::create('approval_workflows', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('organisation_id');
             $table->string('name');

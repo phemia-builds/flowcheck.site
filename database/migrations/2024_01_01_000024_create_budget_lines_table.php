@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('budget_lines', function (Blueprint $table) {
+        if (!Schema::hasTable('budget_lines')) Schema::create('budget_lines', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->uuid('organisation_id');
             $table->uuid('department_id');

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -30,6 +31,11 @@ class PlatformAlert extends Notification
 
     public function via(object $notifiable): array
     {
+        // Sent straight to an email address (no account): email or nothing.
+        if ($notifiable instanceof AnonymousNotifiable) {
+            return $this->email && config('services.platform.email_alerts') ? ['mail'] : [];
+        }
+
         return $this->email && config('services.platform.email_alerts') ? ['database', 'mail'] : ['database'];
     }
 

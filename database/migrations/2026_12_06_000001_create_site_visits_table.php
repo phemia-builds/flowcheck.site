@@ -10,7 +10,7 @@ return new class extends Migration
     {
         // Public-site visits. No raw IP addresses are stored: visitor_hash is a
         // daily-salted hash, so a person is only recognisable within one day.
-        Schema::create('site_visits', function (Blueprint $table) {
+        if (!Schema::hasTable('site_visits')) Schema::create('site_visits', function (Blueprint $table) {
             $table->id();
             $table->char('visitor_hash', 64);
             $table->string('path', 255);
