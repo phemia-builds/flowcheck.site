@@ -271,7 +271,16 @@
                 <div class="py-10 text-center">
                     <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100"><svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                     <h3 class="mt-4 text-xl font-bold">Thank you — you're on the list.</h3>
-                    <p class="mt-2 text-sm text-slate-600">We'll be in touch shortly to arrange a demo.</p>
+                    @if(session('waitlist_demo'))
+                        <p class="mt-2 text-sm text-slate-600">Your preferred demo time: <span class="font-semibold text-slate-900">{{ session('waitlist_demo') }}</span>. We'll confirm it with you.</p>
+                    @elseif(session('waitlist_wants_demo', true))
+                        <p class="mt-2 text-sm text-slate-600">We'll be in touch shortly to arrange a demo.</p>
+                    @else
+                        <p class="mt-2 text-sm text-slate-600">We'll be in touch shortly about the pilot.</p>
+                    @endif
+                    @if(session('waitlist_email'))
+                        <p class="mt-3 text-xs text-slate-500">A confirmation is on its way to {{ session('waitlist_email') }}. If you don't see it, check your spam folder.</p>
+                    @endif
                 </div>
             @else
             <form method="POST" action="{{ route('waitlist.store') }}" class="grid gap-4 sm:grid-cols-2">
@@ -322,7 +331,25 @@
                     <label class="mb-1 block text-sm font-medium">What slows your purchasing down today?</label>
                     <textarea name="pain_point" rows="3" class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('pain_point') }}</textarea>
                 </div>
-                <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="wants_demo" value="1" checked class="rounded border-slate-300 text-blue-600"> I'd like a live demo</label>
+                <div class="sm:col-span-2" x-data="{ demo: {{ old('_token') && !old('wants_demo') ? 'false' : 'true' }} }">
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="wants_demo" value="1" x-model="demo" @checked(!old('_token') || old('wants_demo')) class="rounded border-slate-300 text-blue-600"> I'd like a live demo</label>
+                    <div x-show="demo" class="mt-3 grid gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
+                        <div>
+                            <label for="demo-date" class="mb-1 block text-sm font-medium">Preferred demo date</label>
+                            <input id="demo-date" type="date" name="preferred_demo_date" value="{{ old('preferred_demo_date') }}" min="{{ now()->addDay()->toDateString() }}" max="{{ now()->addDays(90)->toDateString() }}" class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="demo-time" class="mb-1 block text-sm font-medium">Preferred time</label>
+                            <select id="demo-time" name="preferred_demo_time" class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                <option value="">Any time</option>
+                                @foreach(\App\Models\WaitlistSignup::DEMO_TIMES as $t)
+                                    <option value="{{ $t }}" @selected(old('preferred_demo_time') === $t)>{{ $t }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <p class="text-xs text-slate-500 sm:col-span-2">Weekdays only. Times are Lusaka time (CAT, UTC+2). Demos take about 30 minutes, online or in person.</p>
+                    </div>
+                </div>
                 <button type="submit" class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 sm:col-span-2">Request pilot access</button>
                 <p class="text-xs text-slate-500 sm:col-span-2">We only use your details to contact you about the pilot.</p>
             </form>

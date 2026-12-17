@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\WaitlistSignup;
+use App\Notifications\PilotRequestReceived;
 use App\Notifications\PlatformAlert;
 use App\Support\PlatformAdmins;
 use Illuminate\Http\Request;
@@ -31,11 +32,25 @@ class WaitlistController extends Controller
             'pain_point'   => ['nullable', 'string', 'max:2000'],
             'wants_demo'   => ['nullable', 'boolean'],
             'source'       => ['nullable', 'string', 'max:60'],
+            'preferred_demo_date' => ['nullable', 'date', 'after:today', 'before:' . now()->addDays(91)->toDateString(),
+                function ($attribute, $value, $fail) {
+                    if (\Illuminate\Support\Carbon::parse($value)->isWeekend()) {
+                        $fail('Please choose a weekday for the demo.');
+                    }
+                }],
+            'preferred_demo_time' => ['nullable', Rule::in(WaitlistSignup::DEMO_TIMES)],
+        ], [
+            'preferred_demo_date.after' => 'Please choose a demo date from tomorrow onwards.',
+            'preferred_demo_date.before' => 'Please choose a demo date within the next three months.',
         ]);
 
         $data['email'] = strtolower($data['email']);
         $data['wants_demo'] = $request->boolean('wants_demo');
         $data['source'] = $data['source'] ?? 'website';
+        if (!$data['wants_demo']) {
+            $data['preferred_demo_date'] = $data['preferred_demo_time'] = null;
+        }
+        $demo = WaitlistSignup::describeDemo($data['preferred_demo_date'] ?? null, $data['preferred_demo_time'] ?? null);
         $sector = WaitlistSignup::SECTORS[$data['sector']] ?? $data['sector'];
         $alert = fn () => new PlatformAlert(
             'pilot_request',
@@ -52,6 +67,7 @@ class WaitlistController extends Controller
                 'Email' => $data['email'],
                 'Phone' => $data['phone'] ?? null,
                 'Wants a demo' => $data['wants_demo'] ? 'Yes' : 'No',
+                'Preferred demo' => $demo,
                 'Biggest problem' => $data['pain_point'] ?? null,
             ],
         );
@@ -77,7 +93,23 @@ class WaitlistController extends Controller
             }
         }
 
-        return redirect()->to(route('landing') . '#pilot')->with('waitlist_success', true);
+        // Confirmation to the person who signed up, sent after the page has loaded.
+        $confirm = function () use ($data, $demo) {
+            try {
+                Notification::route('mail', $data['email'])
+                    ->notify(new PilotRequestReceived($data['name'], $data['company'], $demo, $data['wants_demo']));
+            } catch (\Throwable $e) {
+                Log::warning('Pilot confirmation email failed: ' . $e->getMessage());
+            }
+        };
+        app()->runningInConsole() ? $confirm() : app()->terminating($confirm);
+
+        return redirect()->to(route('landing') . '#pilot')->with([
+            'waitlist_success' => true,
+            'waitlist_email' => $data['email'],
+            'waitlist_demo' => $demo,
+            'waitlist_wants_demo' => $data['wants_demo'],
+        ]);
     }
 
     /** Lead list for the product team (emails listed in WAITLIST_ADMINS). */
@@ -90,9 +122,9 @@ class WaitlistController extends Controller
         if ($request->has('export')) {
             return response()->streamDownload(function () use ($signups) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Date', 'Name', 'Email', 'Phone', 'Company', 'Role', 'Sector', 'Size', 'Wants demo', 'Source', 'Pain point']);
+                fputcsv($out, ['Date', 'Name', 'Email', 'Phone', 'Company', 'Role', 'Sector', 'Size', 'Wants demo', 'Preferred demo date', 'Preferred demo time', 'Source', 'Pain point']);
                 foreach ($signups as $s) {
-                    fputcsv($out, [$s->created_at, $s->name, $s->email, $s->phone, $s->company, $s->role, $s->sector, $s->company_size, $s->wants_demo ? 'yes' : 'no', $s->source, $s->pain_point]);
+                    fputcsv($out, [$s->created_at, $s->name, $s->email, $s->phone, $s->company, $s->role, $s->sector, $s->company_size, $s->wants_demo ? 'yes' : 'no', $s->preferred_demo_date?->toDateString(), $s->preferred_demo_time, $s->source, $s->pain_point]);
                 }
                 fclose($out);
             }, 'waitlist-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);

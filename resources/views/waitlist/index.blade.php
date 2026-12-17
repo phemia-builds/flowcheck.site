@@ -19,7 +19,7 @@
             @forelse($signups as $s)
                 <tr class="align-top">
                     <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ $s->created_at->format('d M H:i') }}</td>
-                    <td class="px-4 py-3"><div class="font-medium text-gray-900">{{ $s->name }} @if($s->wants_demo)<span class="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">Demo</span>@endif</div><div class="text-xs text-gray-500">{{ $s->role }}</div><div class="text-xs text-gray-500">{{ $s->email }} {{ $s->phone }}</div></td>
+                    <td class="px-4 py-3"><div class="font-medium text-gray-900">{{ $s->name }} @if($s->wants_demo)<span class="ml-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">Demo</span>@endif</div>@if($s->preferred_demo_date)<div class="text-xs font-medium text-blue-700">Demo: {{ $s->preferred_demo_date->format('D j M Y') }}{{ $s->preferred_demo_time ? ' at ' . $s->preferred_demo_time : '' }}</div>@endif<div class="text-xs text-gray-500">{{ $s->role }}</div><div class="text-xs text-gray-500">{{ $s->email }} {{ $s->phone }}</div></td>
                     <td class="px-4 py-3 text-gray-700">{{ $s->company }}<div class="text-xs text-gray-500">{{ $s->company_size }}</div></td>
                     <td class="px-4 py-3 text-gray-700">{{ \App\Models\WaitlistSignup::SECTORS[$s->sector] ?? $s->sector }}</td>
                     <td class="px-4 py-3 text-gray-600 max-w-md">{{ $s->pain_point }}</td>
