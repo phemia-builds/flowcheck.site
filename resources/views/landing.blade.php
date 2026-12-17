@@ -240,7 +240,7 @@
                 ['How does 3-way matching work?', 'When an invoice is captured against a purchase order, it is compared with the value of goods actually received. If it is outside your tolerance, the invoice is held and cannot be approved for payment until it is resolved.'],
                 ['How is local content calculated?', 'Each supplier is classified by ownership (citizen-owned, citizen-empowered, locally registered or foreign). Committed spend on purchase orders is totalled by category for any date range.'],
                 ['Where is our data hosted?', 'Each organisation\'s data is kept separate within the platform, with role-based access, optional two-factor sign-in for admins and a full audit log. Hosting options for pilot customers are agreed during onboarding.'],
-                ['What does it cost?', 'A monthly subscription in kwacha based on users and modules. Terms for pilot organisations are agreed during onboarding.'],
+                ['What does it cost?', 'A monthly subscription based on users and modules. Terms for pilot organisations are agreed during onboarding.'],
             ] as $i => [$qq, $a])
             <div x-data="{ open: {{ $i === 0 ? 'true' : 'false' }} }" class="px-6">
                 <button @click="open = !open" class="flex w-full items-center justify-between py-5 text-left font-semibold">
