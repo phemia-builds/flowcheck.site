@@ -4,9 +4,11 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 Purchase Requests
             </h2>
+            @can('create_purchase_requests')
             <a href="{{ route('app.purchase-requests.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
                 New Purchase Request
             </a>
+            @endcan
         </div>
     </x-slot>
 

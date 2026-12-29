@@ -149,12 +149,9 @@ class PurchaseRequestController extends Controller
         $approver = $this->approvalService->start($purchaseRequest);
         $this->logAudit('submitted', $purchaseRequest, ['status' => $purchaseRequest->status]);
 
-        if ($approver) {
-            Notifier::send($approver, new PurchaseRequestSubmitted($purchaseRequest));
-            return back()->with('success', "Submitted. Awaiting approval from {$approver->name}.");
-        }
+        Notifier::send($approver, new PurchaseRequestSubmitted($purchaseRequest));
 
-        return back()->with('success', 'Submitted. No approval workflow applies to this amount, so it was approved automatically.');
+        return back()->with('success', "Submitted. Awaiting approval from {$approver->name}.");
     }
 
     public function approve(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse

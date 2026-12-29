@@ -77,7 +77,7 @@ class InvoiceController extends Controller
             'total_amount' => $request->total_amount,
             'status' => 'received',
             'file_path' => $filePath,
-        ]);
+        ] + array_filter($request->only('smart_invoice_mark_id')));
         $this->logAudit('created', $invoice, ['amount' => $invoice->total_amount]);
 
         $result = $this->matchingService->matchInvoice($invoice);
@@ -109,9 +109,26 @@ class InvoiceController extends Controller
         return back()->with($result['matched'] ? 'success' : 'warning', $result['reason'] ?? 'Matching re-run.');
     }
 
+    public function markId(\Illuminate\Http\Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->authorize('view', $invoice);
+        abort_if(!Auth::user()->hasAnyRole(['cfo', 'finance_officer', 'procurement_manager', 'org_admin']), 403);
+        $data = $request->validate(['smart_invoice_mark_id' => 'required|string|max:100']);
+
+        $invoice->update($data);
+        $this->logAudit('smart_invoice_recorded', $invoice);
+
+        return back()->with('success', 'Smart Invoice Mark ID saved.');
+    }
+
     public function approve(Invoice $invoice): RedirectResponse
     {
         $this->authorize('approve', $invoice);
+
+        // Paying without a Mark ID is allowed (not every supplier charges VAT), but never by accident.
+        if (!$invoice->smart_invoice_mark_id && !request()->boolean('without_mark_id')) {
+            return back()->with('error', 'This invoice has no Smart Invoice Mark ID. Add it, or tick the box to approve without claiming VAT.');
+        }
 
         $invoice->update(['status' => 'approved_for_payment']);
         $this->logAudit('approved_for_payment', $invoice);

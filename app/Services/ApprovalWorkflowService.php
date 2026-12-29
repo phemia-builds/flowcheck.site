@@ -109,20 +109,18 @@ class ApprovalWorkflowService
     }
 
     /**
-     * Start the chain. Returns the first approver, or null when no workflow
-     * applies (the request is then approved directly). A step with nobody to
-     * act on it stops the request; it is never skipped.
+     * Start the chain and return the first approver. A request with no
+     * workflow, or a step with nobody to act on it, is stopped; nothing is
+     * ever approved without a person approving it.
      */
-    public function start(PurchaseRequest $pr): ?User
+    public function start(PurchaseRequest $pr): User
     {
         $pr->approval_step = 0;
 
         if ($this->totalSteps($pr) === 0) {
-            $pr->update(['status' => 'approved', 'approval_step' => 0, 'current_approver_id' => null]);
-            $this->commitBudget($pr);
-            $this->notifyProcurement($pr);
-
-            return null;
+            throw ValidationException::withMessages([
+                'approval' => 'No approval workflow covers this department and amount yet. Ask your administrator to add one under Settings, Workflows.',
+            ]);
         }
 
         $approver = $this->approverForStep($pr, 0) ?? $this->noApprover($pr, 0);

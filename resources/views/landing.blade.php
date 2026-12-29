@@ -67,7 +67,7 @@
                 Pay only for what <span class="text-blue-600">actually arrived.</span>
             </h1>
             <p class="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-600">
-                {{ $brand }} takes every purchase from request to payment — approvals, quotes, purchase orders, goods receipt and 3-way invoice matching — and reports your local-content spend as you go. Built for mines, contractors and logistics companies.
+                {{ $brand }} takes every purchase from request to payment — approvals, quotes, purchase orders, goods receipt and 3-way invoice matching — flags invoices you cannot claim VAT on, and reports your local-content spend as you go. Built for mines, contractors and logistics companies.
             </p>
             <div class="mt-8 flex flex-wrap justify-center gap-3">
                 <a href="#pilot" class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700">Join the pilot programme</a>

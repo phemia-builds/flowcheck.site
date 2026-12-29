@@ -12,6 +12,9 @@
                     @if($invoice->status === 'matched')
                     <form method="POST" action="{{ route('app.invoices.approve', $invoice) }}">
                         @csrf
+                        @if(!$invoice->smart_invoice_mark_id)
+                            <label class="mr-2 text-xs text-gray-600"><input type="checkbox" name="without_mark_id" value="1"> Approve without claiming VAT</label>
+                        @endif
                         <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm">Approve for Payment</button>
                     </form>
                     @endif
@@ -38,7 +41,18 @@
     <div class="space-y-6">
 
         {{-- Status Bar --}}
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        @if($invoice->smart_invoice_mark_id)
+        <p class="mb-4 text-sm text-gray-600">Smart Invoice Mark ID: <strong>{{ $invoice->smart_invoice_mark_id }}</strong></p>
+    @else
+        <form method="POST" action="{{ route('app.invoices.mark-id', $invoice) }}" class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            @csrf
+            <span>No Smart Invoice Mark ID. If the supplier charges VAT, ask for a Smart Invoice before paying.</span>
+            <input type="text" name="smart_invoice_mark_id" required maxlength="100" placeholder="Mark ID" class="rounded border border-gray-300 px-2 py-1">
+            <button type="submit" class="rounded bg-amber-600 px-3 py-1 text-white">Save</button>
+        </form>
+    @endif
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="bg-white rounded-lg shadow p-4">
                 <p class="text-xs text-gray-500 uppercase font-medium">Invoice Status</p>
                 <span class="mt-1 inline-block px-2 py-1 rounded-full text-sm font-semibold

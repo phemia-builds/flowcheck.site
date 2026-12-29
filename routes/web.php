@@ -31,6 +31,13 @@ Route::post('/waitlist', [\App\Http\Controllers\WaitlistController::class, 'stor
 Route::get('/auth/login', [LoginController::class, 'show'])->name('login');
 Route::post('/auth/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 
+Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [\App\Http\Controllers\Web\PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [\App\Http\Controllers\Web\PasswordResetController::class, 'email'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [\App\Http\Controllers\Web\PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [\App\Http\Controllers\Web\PasswordResetController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
+});
+
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout')->middleware('auth');
 
 // MFA verification (auth but pre-mfa)
@@ -102,6 +109,7 @@ Route::middleware(['auth', 'mfa.check', 'org.scoped'])->prefix('app')->name('app
 
     // Invoices
     Route::resource('invoices', InvoiceController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('/invoices/{invoice}/mark-id', [InvoiceController::class, 'markId'])->name('invoices.mark-id');
     Route::post('/invoices/{invoice}/approve', [InvoiceController::class, 'approve'])->name('invoices.approve');
     Route::post('/invoices/{invoice}/rematch', [InvoiceController::class, 'rematch'])->name('invoices.rematch');
     Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');

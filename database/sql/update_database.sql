@@ -1,4 +1,4 @@
--- FlowCheck: apply the database updates from migrations 2026_12_05 to 2026_12_30
+-- FlowCheck: apply the database updates from migrations 2026_12_05 to 2026_12_31
 -- by hand (phpMyAdmin > SQL). Only adds what is missing; safe to run again.
 
 ALTER TABLE organisations MODIFY industry VARCHAR(40) NOT NULL DEFAULT 'other';
@@ -93,6 +93,21 @@ CREATE TABLE IF NOT EXISTS personal_access_tokens (
 -- Budget step: remembers which budget line Finance reserved.
 ALTER TABLE purchase_requests ADD COLUMN IF NOT EXISTS budget_line_id CHAR(36) NULL;
 
+-- Password resets, Smart Invoice Mark ID, and the staff "requester" role.
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  email VARCHAR(255) NOT NULL PRIMARY KEY,
+  token VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NULL
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS smart_invoice_mark_id VARCHAR(100) NULL;
+INSERT INTO roles (name, guard_name, created_at, updated_at)
+SELECT 'requester', 'web', NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'requester' AND guard_name = 'web');
+INSERT IGNORE INTO role_has_permissions (permission_id, role_id)
+SELECT p.id, r.id FROM permissions p JOIN roles r ON r.name = 'requester' AND r.guard_name = 'web'
+WHERE p.name IN ('create_purchase_requests','view_purchase_requests','update_purchase_requests','submit_purchase_requests');
+DELETE FROM cache WHERE `key` LIKE '%spatie.permission.cache%';
+
 -- Record them as applied so a later "php artisan migrate" skips them.
 INSERT INTO migrations (migration, batch)
 SELECT m.name, (SELECT COALESCE(MAX(batch), 0) + 1 FROM migrations)
@@ -100,5 +115,6 @@ FROM (SELECT '2026_12_05_000001_create_infrastructure_tables' AS name
       UNION ALL SELECT '2026_12_05_000002_align_schema_with_application'
       UNION ALL SELECT '2026_12_06_000001_create_site_visits_table'
       UNION ALL SELECT '2026_12_29_000001_add_demo_date_to_waitlist_signups'
-      UNION ALL SELECT '2026_12_30_000001_add_budget_line_to_purchase_requests') m
+      UNION ALL SELECT '2026_12_30_000001_add_budget_line_to_purchase_requests'
+      UNION ALL SELECT '2026_12_31_000001_mvp_readiness') m
 WHERE m.name NOT IN (SELECT migration FROM migrations);
