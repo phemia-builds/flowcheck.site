@@ -27,6 +27,7 @@ class PlatformAlert extends Notification
         public bool $email = false,
         public ?string $subject = null,
         public array $details = [],
+        public ?string $replyTo = null,
     ) {}
 
     public function via(object $notifiable): array
@@ -45,6 +46,10 @@ class PlatformAlert extends Notification
             ->subject($this->subject ?? $this->message)
             ->greeting($this->subject ?? 'Heads up')
             ->line($this->message);
+
+        if ($this->replyTo) {
+            $mail->replyTo($this->replyTo);
+        }
 
         foreach (array_filter($this->details, fn ($v) => $v !== null && $v !== '') as $label => $value) {
             $mail->line("**{$label}:** {$value}");

@@ -21,7 +21,7 @@ class Notifier
             try {
                 $notifiable->notify($notification);
             } catch (\Throwable $e) {
-                Log::warning('Notification failed: '.$e->getMessage(), [
+                Log::error('Notification failed: '.$e->getMessage(), [
                     'notification' => get_class($notification),
                 ]);
             }
