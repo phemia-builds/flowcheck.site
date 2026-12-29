@@ -7,12 +7,13 @@ use Carbon\CarbonInterface;
 
 /**
  * SI 68 of 2025 reserved share for core mining goods and services, counted
- * from commencement on 1 January 2026. Based on published summaries of the
+ * from commencement on 1 January 2026. Published summaries disagree on when each step starts;
+ * this follows the earlier (stricter) reading in the government MSME FAQ. Based on published summaries of the
  * regulations; confirm against the statutory text if they are amended.
  */
 class LocalContent
 {
-    private const SCHEDULE = ['2031-01-01' => 40, '2028-01-01' => 35, '2027-01-01' => 25, '2026-01-01' => 20];
+    private const SCHEDULE = ['2031-01-01' => 40, '2027-07-01' => 35, '2026-07-01' => 25, '2026-01-01' => 20];
 
     public static function statutoryTarget(?CarbonInterface $on = null): float
     {
