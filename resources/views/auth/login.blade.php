@@ -8,117 +8,123 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-white text-slate-900">
-<div class="min-h-screen lg:grid lg:grid-cols-2">
+<body class="font-sans antialiased text-slate-900">
+<div class="relative min-h-screen overflow-hidden bg-blue-50/60 lg:grid lg:grid-cols-[1.15fr_1fr]">
 
-    {{-- Brand panel (large screens) --}}
-    <aside class="relative hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col lg:justify-between p-12 xl:p-16">
-        <div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl"></div>
-        <div class="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-3xl"></div>
+    {{-- Background wave --}}
+    <svg class="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M500 0C440 150 610 260 545 390 500 480 450 540 390 600H1000V0Z" fill="#DBE6FD"/>
+        <path d="M620 0C480 100 500 220 545 330 590 450 500 520 420 600H1000V0Z" fill="#F5F7FF"/>
+    </svg>
 
-        <a href="{{ url('/') }}" class="relative inline-flex items-center gap-2.5">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
-                <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/></svg>
-            </span>
-            <span class="text-2xl font-bold tracking-tight text-white">{{ config('app.name') }}</span>
+    {{-- Brand side (large screens) --}}
+    <aside class="relative hidden flex-col justify-between gap-8 px-12 py-10 lg:flex xl:px-20">
+        <a href="{{ url('/') }}" class="inline-flex items-center gap-3 self-start">
+            <svg class="h-12 w-11 flex-none" viewBox="0 0 48 52" fill="none" aria-hidden="true">
+                    <path d="M41 14.5 24 4.5 5 15.5v21l19 11 19-11V27" stroke="#2563EB" stroke-width="8" stroke-linejoin="round"/>
+                    <path d="m16 25 8 8 18-17" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            <span class="text-3xl font-bold tracking-tight text-slate-900">{{ config('app.name') }}</span>
         </a>
 
-        <div class="relative max-w-md">
-            <h1 class="text-4xl font-bold leading-tight tracking-tight text-white xl:text-5xl">
-                Pay only for what <span class="text-blue-400">actually arrived.</span>
-            </h1>
-            <p class="mt-4 text-lg text-slate-300">Procure-to-pay for mining, construction and logistics.</p>
+        <div class="max-w-xl">
+            <h1 class="text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 xl:text-6xl">Pay only for what <span class="text-blue-800">actually</span> arrived.</h1>
+            <p class="mt-4 max-w-md text-lg text-slate-600 xl:text-xl">Procure-to-pay for mining, construction and logistics.</p>
 
-            <ul class="mt-8 space-y-4 text-slate-200">
-                @foreach([
-                    ['Approvals in minutes', 'Requests route to the right approver, with budgets checked before money is committed.'],
-                    ['3-way invoice matching', 'Invoices are checked against the order and the goods received before anyone pays.'],
-                    ['Local-content reporting', 'Track spend with citizen-owned suppliers under SI 68 of 2025 as you go.'],
-                ] as [$title, $text])
-                <li class="flex gap-3">
-                    <span class="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-blue-600/20 text-blue-400">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    </span>
-                    <span><span class="block font-semibold text-white">{{ $title }}</span><span class="text-sm text-slate-400">{{ $text }}</span></span>
-                </li>
-                @endforeach
-            </ul>
-
-            {{-- Illustrative example of a matched-invoice hold --}}
-            <div class="mt-10 rounded-xl border border-white/10 bg-white/5 p-4 backdrop-blur">
-                <div class="flex items-center justify-between">
-                    <p class="text-xs font-medium text-slate-400">Example &middot; invoice check</p>
-                    <span class="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">On hold</span>
+            {{-- Illustration of an approval in progress --}}
+            <div class="relative mt-10 max-w-md select-none" aria-hidden="true">
+                <div class="absolute -left-6 top-12 h-32 w-24 -rotate-6 rounded-xl bg-blue-200/50"></div>
+                <div class="absolute -right-4 -bottom-4 h-32 w-48 -rotate-6 rounded-xl bg-blue-200/50"></div>
+                <div class="relative -rotate-3 rounded-2xl bg-white p-5 shadow-xl shadow-blue-900/10">
+                    <div class="flex items-center justify-between">
+                        <p class="font-bold text-slate-900">Purchase Request</p>
+                        <span class="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">Pending Approval</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-3 rounded-xl border border-slate-100 p-3">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-50">
+                            <svg class="h-7 w-7 text-blue-700" viewBox="0 0 24 24" fill="#93B4F8" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 16a8 8 0 0 1 16 0M10 8.3V6h4v2.3M2.5 16h19v2.5h-19z"/></svg>
+                        </span>
+                        <span><span class="block text-sm font-semibold text-slate-900">Safety Helmets</span><span class="block text-xs text-slate-500">Qty: 100 &bull; Supplier: ABC Supplies</span></span>
+                    </div>
+                    <ul class="mt-3 space-y-2.5 text-sm text-slate-700">
+                        <li class="flex items-center gap-3"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-700 text-white"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>Requested by Jane Doe<span class="ml-auto mr-16 text-xs text-slate-400">2h ago</span></li>
+                        <li class="flex items-center gap-3"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-blue-700 text-white"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>Approved by Finance Team<span class="ml-auto mr-16 text-xs text-slate-400">1h ago</span></li>
+                        <li class="flex items-center gap-3 font-semibold text-blue-700"><span class="h-5 w-5 rounded-full border-2 border-blue-300"></span>Awaiting Procurement Approval</li>
+                    </ul>
                 </div>
-                <p class="mt-2 text-sm text-white">Invoice bills <span class="font-semibold">40 tyres</span>; only <span class="font-semibold">32 received</span>.</p>
-                <p class="mt-1 text-xs text-slate-400">Payment paused until the difference is resolved.</p>
+                <div class="absolute -right-6 top-12 hidden w-52 xl:flex xl:-right-36 -rotate-3 items-center gap-3 rounded-2xl bg-white p-4 shadow-xl shadow-blue-900/15">
+                    <span class="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-emerald-100 text-emerald-600"><span class="scale-150"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span></span>
+                    <span><span class="block font-bold text-slate-900">Approved</span><span class="block text-xs text-slate-500">Purchase request approved successfully</span></span>
+                </div>
             </div>
         </div>
 
-        <p class="relative text-xs text-slate-500">&copy; {{ date('Y') }} {{ config('app.name') }} &middot; Built in Zambia</p>
+        <p class="border-l-4 border-blue-600 pl-4 text-sm text-slate-600">Smarter procurement. Greater control.</p>
     </aside>
 
-    {{-- Sign-in form --}}
-    <main class="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12 lg:bg-white">
-        <div class="w-full max-w-sm">
-
-            {{-- Logo for small screens --}}
-            <a href="{{ url('/') }}" class="mb-10 inline-flex items-center gap-2.5 lg:hidden">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600">
-                    <svg class="h-5 w-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7l7-4z"/></svg>
-                </span>
+    {{-- Sign-in card --}}
+    <main class="relative flex min-h-screen items-center justify-center px-4 py-8 sm:px-8">
+        <div class="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl shadow-blue-900/10 sm:p-10">
+            <a href="{{ url('/') }}" class="inline-flex items-center gap-3">
+                <svg class="h-11 w-10 flex-none" viewBox="0 0 48 52" fill="none" aria-hidden="true">
+                    <path d="M41 14.5 24 4.5 5 15.5v21l19 11 19-11V27" stroke="#2563EB" stroke-width="8" stroke-linejoin="round"/>
+                    <path d="m16 25 8 8 18-17" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
                 <span class="text-2xl font-bold tracking-tight">{{ config('app.name') }}</span>
             </a>
 
-            <h2 class="text-2xl font-bold tracking-tight">Welcome back</h2>
-            <p class="mt-1.5 text-sm text-slate-500">Sign in to your {{ config('app.name') }} account.</p>
+            <h2 class="mt-5 text-3xl font-bold tracking-tight">Welcome back</h2>
+            <p class="mt-1.5 text-slate-500">Sign in to your {{ config('app.name') }} account.</p>
 
             @if ($errors->any())
-                <div class="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $errors->first() }}</div>
+                <div class="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">{{ $errors->first() }}</div>
             @endif
             @if (session('status'))
-                <div class="mt-6 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
+                <div class="mt-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="mt-8 space-y-5" x-data="{ show: false, busy: false }" @submit="busy = true">
-                @csrf
-
-                <div>
-                    <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Work email</label>
-                    <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email"
-                        class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm shadow-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
-                        placeholder="you@company.co.zm">
-                </div>
-
-                <div>
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
-                    <div class="relative">
-                        <input id="password" :type="show ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password"
-                            class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-4 pr-16 text-sm shadow-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
-                            placeholder="••••••••">
-                        <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800"
-                            :aria-label="show ? 'Hide password' : 'Show password'" x-text="show ? 'Hide' : 'Show'">Show</button>
+            <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-4" x-data="{ show: false, busy: false }" @submit="busy = true">
+                    @csrf
+    
+                    <div>
+                        <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Work email</label>
+                        <div class="relative">
+                        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email"
+                            class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm shadow-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                            placeholder="you@company.co.zm">
+                        </div>
                     </div>
-                </div>
+    
+                    <div>
+                        <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+                        <div class="relative">
+                            <svg class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                            <input id="password" :type="show ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password"
+                                class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-11 pr-16 text-sm shadow-sm transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                                placeholder="Enter your password">
+                            <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                                :aria-label="show ? 'Hide password' : 'Show password'" x-text="show ? 'Hide' : 'Show'">Show</button>
+                        </div>
+                    </div>
+    
+                    <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+                        <input type="checkbox" name="remember" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                        Keep me signed in
+                    </label>
+    
+                    <button type="submit" :disabled="busy"
+                        class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-70">
+                        <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+                        <span x-text="busy ? 'Signing in…' : 'Sign in'">Sign in</span>
+                        <span x-show="!busy"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
+                    </button>
+                </form>
 
-                <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                    <input type="checkbox" name="remember" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
-                    Keep me signed in
-                </label>
-
-                <button type="submit" :disabled="busy"
-                    class="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-70">
-                    <svg x-show="busy" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
-                    <span x-text="busy ? 'Signing in…' : 'Sign in'">Sign in</span>
-                </button>
-            </form>
-
-            <div class="mt-8 rounded-xl border border-slate-200 bg-white p-4 text-sm lg:bg-slate-50">
-                <p class="font-medium text-slate-900">New to {{ config('app.name') }}?</p>
-                <p class="mt-0.5 text-slate-500">Accounts are set up for pilot companies. <a href="{{ url('/#pilot') }}" class="font-semibold text-blue-600 hover:text-blue-700">Join the pilot programme &rarr;</a></p>
+            <div class="mt-6 flex items-center gap-3 text-sm text-slate-500">
+                <span class="h-px flex-1 bg-slate-200"></span>New to {{ config('app.name') }}?<span class="h-px flex-1 bg-slate-200"></span>
             </div>
-
-            <p class="mt-6 text-xs text-slate-400"><a href="{{ url('/') }}" class="hover:text-slate-600">&larr; Back to home</a></p>
+            <a href="{{ url('/#pilot') }}" class="mt-3 flex items-center justify-center gap-2 rounded-lg border border-blue-500 py-3 text-sm font-semibold text-blue-600 hover:bg-blue-50">Join the pilot programme <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
         </div>
     </main>
 </div>
