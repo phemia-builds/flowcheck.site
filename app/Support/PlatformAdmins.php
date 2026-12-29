@@ -50,7 +50,7 @@ class PlatformAdmins
                 try {
                     Notification::route('mail', array_values($withoutAccount))->notify($notification);
                 } catch (\Throwable $e) {
-                    Log::warning('Platform alert email failed: ' . $e->getMessage());
+                    Log::error('Platform alert email failed: ' . $e->getMessage());
                 }
             }
         };

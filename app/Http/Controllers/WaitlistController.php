@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\WaitlistSignup;
+use App\Notifications\PilotRequestReceived;
 use App\Notifications\PlatformAlert;
 use App\Support\PlatformAdmins;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 
 class WaitlistController extends Controller
@@ -54,16 +56,16 @@ class WaitlistController extends Controller
                 'Wants a demo' => $data['wants_demo'] ? 'Yes' : 'No',
                 'Biggest problem' => $data['pain_point'] ?? null,
             ],
+            replyTo: $data['email'],
         );
 
         try {
-            $signup = WaitlistSignup::updateOrCreate(
+            WaitlistSignup::updateOrCreate(
                 ['email' => $data['email'], 'company' => $data['company']],
                 $data,
             );
-            if ($signup->wasRecentlyCreated) {
-                PlatformAdmins::notify($alert());
-            }
+            // Repeat requests alert the owners too: the details may have changed.
+            PlatformAdmins::notify($alert());
         } catch (\Throwable $e) {
             // Saving failed (for example the database is not up to date).
             // Never lose the lead: log it and email it straight to the owners.
@@ -77,7 +79,30 @@ class WaitlistController extends Controller
             }
         }
 
+        $this->confirmToVisitor($data);
+
         return redirect()->to(route('landing') . '#pilot')->with('waitlist_success', true);
+    }
+
+    /**
+     * Email the visitor a confirmation once the page has been sent. At most one
+     * an hour per address, so the form cannot be used to flood someone's inbox.
+     */
+    private function confirmToVisitor(array $data): void
+    {
+        app()->terminating(function () use ($data) {
+            $key = 'pilot-confirmation:' . sha1($data['email']);
+            try {
+                if (RateLimiter::tooManyAttempts($key, 1)) {
+                    return;
+                }
+                Notification::route('mail', $data['email'])
+                    ->notify(new PilotRequestReceived($data['name'], $data['wants_demo']));
+                RateLimiter::hit($key, 3600);
+            } catch (\Throwable $e) {
+                Log::error('Pilot confirmation email failed', ['error' => $e->getMessage()]);
+            }
+        });
     }
 
     /** Lead list for the product team (emails listed in WAITLIST_ADMINS). */
