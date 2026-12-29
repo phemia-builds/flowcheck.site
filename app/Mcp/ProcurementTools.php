@@ -211,6 +211,10 @@ class ProcurementTools
             throw new ToolError("{$pr->pr_number} is not waiting on your approval (status: {$pr->status}, waiting on: " . ($pr->currentApprover?->name ?? 'nobody') . ').');
         }
 
+        if ($this->approvals->isBudgetStep($pr)) {
+            throw new ToolError("{$pr->pr_number} is waiting for budget allocation. Choose the budget line in the web app.");
+        }
+
         Auth::setUser($user);
         $next = $this->approvals->approve($pr, $user, $a['comments'] ?? null);
         $this->logAudit('approved', $pr, ['status' => $pr->status, 'step' => $pr->approval_step, 'via' => 'mcp']);

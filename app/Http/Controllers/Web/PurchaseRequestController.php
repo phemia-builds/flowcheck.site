@@ -31,8 +31,11 @@ class PurchaseRequestController extends Controller
         $org = Auth::user()->organisation;
         $prs = PurchaseRequest::where('organisation_id', $org->id)
             ->with('department', 'requester', 'currentApprover')
+            // Procurement's queue: approved and no purchase order yet.
+            ->when(request('queue') === 'procurement', fn ($q) => $q->where('status', 'approved')->whereDoesntHave('purchaseOrders'))
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('procurement.purchase-requests.index', compact('prs'));
     }
@@ -131,9 +134,12 @@ class PurchaseRequestController extends Controller
         $this->authorize('view', $purchaseRequest);
         $purchaseRequest->load('items', 'requester', 'department', 'currentApprover', 'approvalLogs.approver', 'purchaseOrders');
 
-        $totalSteps = $this->approvalService->totalSteps($purchaseRequest);
+        $stages = $this->approvalService->stages($purchaseRequest);
+        $budgetLines = $this->approvalService->isBudgetStep($purchaseRequest)
+            ? $this->approvalService->budgetLinesFor($purchaseRequest)
+            : null;
 
-        return view('procurement.purchase-requests.show', compact('purchaseRequest', 'totalSteps'));
+        return view('procurement.purchase-requests.show', compact('purchaseRequest', 'stages', 'budgetLines'));
     }
 
     public function submit(PurchaseRequest $purchaseRequest): RedirectResponse
@@ -154,9 +160,9 @@ class PurchaseRequestController extends Controller
     public function approve(Request $request, PurchaseRequest $purchaseRequest): RedirectResponse
     {
         $this->authorize('approve', $purchaseRequest);
-        $request->validate(['comments' => 'nullable|string|max:1000']);
+        $request->validate(['comments' => 'nullable|string|max:1000', 'budget_line_id' => 'nullable|uuid']);
 
-        $next = $this->approvalService->approve($purchaseRequest, Auth::user(), $request->comments);
+        $next = $this->approvalService->approve($purchaseRequest, Auth::user(), $request->comments, $request->budget_line_id);
 
         $this->logAudit('approved', $purchaseRequest, ['status' => $purchaseRequest->status, 'step' => $purchaseRequest->approval_step]);
 

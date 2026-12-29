@@ -56,6 +56,7 @@ class WorkflowController extends Controller
             'steps.*.approver_type' => ['required', 'in:role,user'],
             'steps.*.role'  => ['nullable', 'string'],
             'steps.*.user_id' => ['nullable', 'uuid'],
+            'steps.*.type'    => ['nullable', 'in:approval,budget'],
         ]);
 
         $workflow = ApprovalWorkflow::create([
@@ -94,6 +95,7 @@ class WorkflowController extends Controller
         $request->validate([
             'name'   => ['required', 'string', 'max:255'],
             'steps'  => ['required', 'array', 'min:1'],
+            'steps.*.type' => ['nullable', 'in:approval,budget'],
         ]);
 
         $workflow->update([

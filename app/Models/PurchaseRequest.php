@@ -27,6 +27,7 @@ class PurchaseRequest extends Model
         'total_estimated_amount',
         'current_approver_id',
         'approval_step',
+        'budget_line_id',
         'attachments',
     ];
 
@@ -46,6 +47,11 @@ class PurchaseRequest extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    public function budgetLine(): BelongsTo
+    {
+        return $this->belongsTo(BudgetLine::class);
     }
 
     public function requester(): BelongsTo
