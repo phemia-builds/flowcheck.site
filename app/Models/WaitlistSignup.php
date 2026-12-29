@@ -8,10 +8,10 @@ class WaitlistSignup extends Model
 {
     protected $fillable = [
         'name', 'email', 'phone', 'company', 'role', 'sector',
-        'company_size', 'pain_point', 'source', 'wants_demo',
+        'company_size', 'pain_point', 'source', 'wants_demo', 'demo_date',
     ];
 
-    protected $casts = ['wants_demo' => 'boolean'];
+    protected $casts = ['wants_demo' => 'boolean', 'demo_date' => 'date'];
 
     public const SECTORS = [
         'mining'       => 'Mining',

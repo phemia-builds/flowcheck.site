@@ -323,6 +323,11 @@
                     <textarea name="pain_point" rows="3" class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('pain_point') }}</textarea>
                 </div>
                 <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="wants_demo" value="1" checked class="rounded border-slate-300 text-blue-600"> I'd like a live demo</label>
+                <div class="sm:col-span-2">
+                    <label for="demo_date" class="mb-1 block text-sm font-medium">Preferred demo date</label>
+                    <input type="date" id="demo_date" name="demo_date" value="{{ old('demo_date') }}" min="{{ now()->toDateString() }}" max="{{ now()->addMonths(6)->toDateString() }}" class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500">
+                    <p class="mt-1 text-xs text-slate-500">Optional. We'll confirm the date and time with you.</p>
+                </div>
                 <button type="submit" class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 sm:col-span-2">Request pilot access</button>
                 <p class="text-xs text-slate-500 sm:col-span-2">We only use your details to contact you about the pilot.</p>
             </form>
