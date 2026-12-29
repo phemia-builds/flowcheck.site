@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class WaitlistController extends Controller
@@ -33,11 +35,18 @@ class WaitlistController extends Controller
             'pain_point'   => ['nullable', 'string', 'max:2000'],
             'wants_demo'   => ['nullable', 'boolean'],
             'source'       => ['nullable', 'string', 'max:60'],
+            'demo_date'    => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:' . now()->addMonths(6)->toDateString()],
+        ], [
+            'demo_date.after_or_equal'  => 'Please choose a demo date from today onwards.',
+            'demo_date.before_or_equal' => 'Please choose a demo date within the next six months.',
         ]);
 
         $data['email'] = strtolower($data['email']);
         $data['wants_demo'] = $request->boolean('wants_demo');
         $data['source'] = $data['source'] ?? 'website';
+        // A date only means something if they asked for a demo.
+        $data['demo_date'] = $data['wants_demo'] ? ($data['demo_date'] ?? null) : null;
+        $demoDate = $data['demo_date'] ? Carbon::parse($data['demo_date'])->format('l, j F Y') : null;
         $sector = WaitlistSignup::SECTORS[$data['sector']] ?? $data['sector'];
         $alert = fn () => new PlatformAlert(
             'pilot_request',
@@ -54,15 +63,17 @@ class WaitlistController extends Controller
                 'Email' => $data['email'],
                 'Phone' => $data['phone'] ?? null,
                 'Wants a demo' => $data['wants_demo'] ? 'Yes' : 'No',
+                'Preferred demo date' => $demoDate,
                 'Biggest problem' => $data['pain_point'] ?? null,
             ],
             replyTo: $data['email'],
         );
 
         try {
+            // Keep saving requests even if the database has not been updated yet.
             WaitlistSignup::updateOrCreate(
                 ['email' => $data['email'], 'company' => $data['company']],
-                $data,
+                Schema::hasColumn('waitlist_signups', 'demo_date') ? $data : collect($data)->except('demo_date')->all(),
             );
             // Repeat requests alert the owners too: the details may have changed.
             PlatformAdmins::notify($alert());
@@ -97,7 +108,7 @@ class WaitlistController extends Controller
                     return;
                 }
                 Notification::route('mail', $data['email'])
-                    ->notify(new PilotRequestReceived($data['name'], $data['wants_demo']));
+                    ->notify(new PilotRequestReceived($data['name'], $data['wants_demo'], $data['demo_date']));
                 RateLimiter::hit($key, 3600);
             } catch (\Throwable $e) {
                 Log::error('Pilot confirmation email failed', ['error' => $e->getMessage()]);
@@ -115,9 +126,9 @@ class WaitlistController extends Controller
         if ($request->has('export')) {
             return response()->streamDownload(function () use ($signups) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Date', 'Name', 'Email', 'Phone', 'Company', 'Role', 'Sector', 'Size', 'Wants demo', 'Source', 'Pain point']);
+                fputcsv($out, ['Date', 'Name', 'Email', 'Phone', 'Company', 'Role', 'Sector', 'Size', 'Wants demo', 'Demo date', 'Source', 'Pain point']);
                 foreach ($signups as $s) {
-                    fputcsv($out, [$s->created_at, $s->name, $s->email, $s->phone, $s->company, $s->role, $s->sector, $s->company_size, $s->wants_demo ? 'yes' : 'no', $s->source, $s->pain_point]);
+                    fputcsv($out, [$s->created_at, $s->name, $s->email, $s->phone, $s->company, $s->role, $s->sector, $s->company_size, $s->wants_demo ? 'yes' : 'no', $s->demo_date?->format('Y-m-d'), $s->source, $s->pain_point]);
                 }
                 fclose($out);
             }, 'waitlist-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv']);
