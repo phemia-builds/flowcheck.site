@@ -2,6 +2,12 @@
 
 // Only what differs from Laravel's own mail defaults, which are merged in.
 return [
+    // The sender name people see. Laravel would otherwise show "Example".
+    'from' => [
+        'address' => env('MAIL_FROM_ADDRESS', 'hello@flowcheck.site'),
+        'name' => env('MAIL_FROM_NAME') ?: (env('APP_NAME') ?: 'FlowCheck'),
+    ],
+
     'mailers' => [
         'smtp' => [
             'transport' => 'smtp',
