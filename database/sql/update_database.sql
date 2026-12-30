@@ -106,7 +106,6 @@ WHERE NOT EXISTS (SELECT 1 FROM roles WHERE name = 'requester' AND guard_name = 
 INSERT IGNORE INTO role_has_permissions (permission_id, role_id)
 SELECT p.id, r.id FROM permissions p JOIN roles r ON r.name = 'requester' AND r.guard_name = 'web'
 WHERE p.name IN ('create_purchase_requests','view_purchase_requests','update_purchase_requests','submit_purchase_requests');
-DELETE FROM cache WHERE `key` LIKE '%spatie.permission.cache%';
 
 -- Record them as applied so a later "php artisan migrate" skips them.
 INSERT INTO migrations (migration, batch)
