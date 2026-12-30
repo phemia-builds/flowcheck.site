@@ -18,10 +18,18 @@
                 @endif
 
                 @if($purchaseRequest->status === 'under_review' && Auth::id() === $purchaseRequest->current_approver_id)
-                    <form method="POST" action="{{ route('app.purchase-requests.approve', $purchaseRequest) }}">
+                    <form method="POST" action="{{ route('app.purchase-requests.approve', $purchaseRequest) }}" class="flex gap-2">
                         @csrf
+                        @if($budgetLines !== null)
+                            <select name="budget_line_id" required class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                <option value="">Choose budget line</option>
+                                @foreach($budgetLines as $line)
+                                    <option value="{{ $line->id }}">{{ $line->category }}: ZMW {{ number_format($line->allocated_amount - $line->committed_amount - $line->spent_amount, 2) }} available</option>
+                                @endforeach
+                            </select>
+                        @endif
                         <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm">
-                            Approve
+                            {{ $budgetLines !== null ? 'Allocate and approve' : 'Approve' }}
                         </button>
                     </form>
                     <form method="POST" action="{{ route('app.purchase-requests.reject', $purchaseRequest) }}">
@@ -64,6 +72,35 @@
                     </span>
                 @endif
             </div>
+        </div>
+
+        @if($errors->any())
+            <div class="rounded-lg px-4 py-3 bg-red-50 border border-red-200 text-sm text-red-800">{{ $errors->first() }}</div>
+        @endif
+
+        @if($budgetLines !== null && $budgetLines->isEmpty() && Auth::id() === $purchaseRequest->current_approver_id)
+            <div class="rounded-lg px-4 py-3 bg-yellow-50 border border-yellow-200 text-sm text-yellow-800">
+                This department has no budget line for {{ now()->year }}. Add one under Budgets before approving.
+            </div>
+        @endif
+
+        {{-- Progress --}}
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Progress</h3>
+            <ol class="flex flex-col md:flex-row gap-4">
+                @foreach($stages as $stage)
+                    <li class="flex-1 border-t-4 pt-3
+                        @if($stage['state'] === 'done') border-green-500
+                        @elseif($stage['state'] === 'current') border-blue-600
+                        @elseif($stage['state'] === 'rejected') border-red-500
+                        @else border-gray-200
+                        @endif">
+                        <p class="text-sm font-medium {{ $stage['state'] === 'upcoming' ? 'text-gray-400' : 'text-gray-900' }}">{{ $stage['label'] }}</p>
+                        @if($stage['who'])<p class="text-xs text-gray-500">{{ $stage['who'] }}</p>@endif
+                        <p class="text-xs mt-1 text-gray-500">{{ ['done' => 'Done', 'current' => 'In progress', 'upcoming' => 'Waiting', 'rejected' => 'Rejected'][$stage['state']] }}</p>
+                    </li>
+                @endforeach
+            </ol>
         </div>
 
         {{-- Details Grid --}}

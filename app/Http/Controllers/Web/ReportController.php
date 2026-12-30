@@ -217,7 +217,7 @@ class ReportController extends Controller
         $org = $this->org();
         $from = $request->input('from', now()->startOfYear()->toDateString());
         $to   = $request->input('to', now()->toDateString());
-        $target = (float) ($org->settings['local_content_target_pct'] ?? 20);
+        $target = \App\Support\LocalContent::target($org, \Carbon\Carbon::parse($to));
 
         $pos = PurchaseOrder::where('organisation_id', $org->id)
             ->whereIn('status', PurchaseOrder::COMMITTED_STATUSES)
@@ -246,14 +246,26 @@ class ReportController extends Controller
             'amount' => (float) $g->sum('total_amount'),
         ])->sortByDesc('amount')->values();
 
+        // Records an auditor would question.
+        $attention = $vendors->map(function ($v) {
+            $vendor = $v['vendor'];
+            $issues = array_filter([
+                $vendor && !$vendor->pacra_number ? 'no PACRA number' : null,
+                $vendor?->isLocalContent() && !$vendor->citizen_ownership_pct ? 'citizen ownership % not recorded' : null,
+                $vendor?->supplier_category === 'non_core' && !$vendor->isLocalContent() ? 'non-core work is reserved for local companies' : null,
+            ]);
+
+            return $issues ? ['vendor' => $vendor, 'issues' => implode('; ', $issues)] : null;
+        })->filter()->values();
+
         if ($request->has('export')) {
             $rows = $vendors->map(fn ($v) => [
-                $v['vendor']?->name, $v['vendor']?->ownership_label, $v['vendor']?->citizen_ownership_pct,
+                $v['vendor']?->name, $v['vendor']?->pacra_number, $v['vendor']?->ownership_label, $v['vendor']?->citizen_ownership_pct,
                 $v['vendor']?->supplier_category, $v['count'], $v['amount'],
             ]);
             return response()->streamDownload(function () use ($rows) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Supplier', 'Ownership', 'Citizen %', 'Category', 'POs', 'Amount (ZMW)']);
+                fputcsv($out, ['Supplier', 'PACRA number', 'Ownership', 'Citizen %', 'Category', 'POs', 'Amount (ZMW)']);
                 foreach ($rows as $r) { fputcsv($out, $r); }
                 fclose($out);
             }, 'local-content-' . $from . '-to-' . $to . '.csv', ['Content-Type' => 'text/csv']);
@@ -261,6 +273,6 @@ class ReportController extends Controller
 
         $pct = $total > 0 ? round($local / $total * 100, 1) : 0;
 
-        return view('reports.local-content', compact('from', 'to', 'total', 'local', 'pct', 'target', 'byCategory', 'split', 'vendors'));
+        return view('reports.local-content', compact('from', 'to', 'total', 'local', 'pct', 'target', 'byCategory', 'split', 'vendors', 'attention'));
     }
 }

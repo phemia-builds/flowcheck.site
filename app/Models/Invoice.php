@@ -17,6 +17,7 @@ class Invoice extends Model
         'vendor_id',
         'purchase_order_id',
         'invoice_number',
+        'smart_invoice_mark_id',
         'internal_invoice_number',
         'invoice_date',
         'due_date',

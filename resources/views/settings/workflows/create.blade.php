@@ -46,6 +46,10 @@
                             <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
                                 <div class="w-6 h-6 rounded-full bg-blue-700 text-white text-xs flex items-center justify-center font-bold flex-shrink-0" x-text="i + 1"></div>
                                 <input type="hidden" :name="`steps[${i}][step]`" :value="i + 1">
+                                <select :name="`steps[${i}][type]`" x-effect="$el.value = step.type || 'approval'" @change="step.type = $event.target.value" class="border border-gray-300 rounded px-2 py-1 text-sm">
+                                    <option value="approval">Approve</option>
+                                    <option value="budget">Allocate budget</option>
+                                </select>
                                 <select :name="`steps[${i}][approver_type]`" x-model="step.approver_type" class="border border-gray-300 rounded px-2 py-1 text-sm focus:ring-1 focus:ring-blue-500">
                                     <option value="role">By Role</option>
                                     <option value="user">Specific User</option>
@@ -83,7 +87,10 @@
     <script>
     function wfForm() {
         return {
-            steps: [{ approver_type: 'role', role: 'department_head', user_id: '' }],
+            steps: [
+                { type: 'approval', approver_type: 'role', role: 'department_head', user_id: '' },
+                { type: 'budget', approver_type: 'role', role: 'finance_officer', user_id: '' },
+            ],
             addStep() { this.steps.push({ approver_type: 'role', role: 'procurement_manager', user_id: '' }); },
             removeStep(i) { if (this.steps.length > 1) this.steps.splice(i, 1); },
         };

@@ -39,6 +39,17 @@
         </div>
     </div>
 
+    @if($attention->isNotEmpty())
+        <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-5">
+            <h3 class="text-sm font-semibold text-amber-900">Fix before you report ({{ $attention->count() }})</h3>
+            <ul class="mt-2 space-y-1 text-sm text-amber-900">
+                @foreach($attention as $a)
+                    <li><a class="font-medium underline" href="{{ route('app.vendors.edit', $a['vendor']) }}">{{ $a['vendor']->name }}</a>: {{ $a['issues'] }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div class="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
             <h3 class="text-sm font-semibold text-gray-900 mb-4">Spend by supplier ownership</h3>

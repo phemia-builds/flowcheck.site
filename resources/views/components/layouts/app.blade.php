@@ -39,12 +39,11 @@
             {{-- Procurement --}}
             <div class="mb-1">
                 <p class="px-3 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wider mt-3 mb-1">Procurement</p>
-                @can('create_purchase_requests')
-                <a href="{{ route('app.purchase-requests.index') }}" @class(['flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors', 'bg-blue-50 text-blue-700' => request()->routeIs('app.purchase-requests.*'), 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' => !request()->routeIs('app.purchase-requests.*')])>
+                                <a href="{{ route('app.purchase-requests.index') }}" @class(['flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors', 'bg-blue-50 text-blue-700' => request()->routeIs('app.purchase-requests.*'), 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' => !request()->routeIs('app.purchase-requests.*')])>
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                     Purchase Requests
                 </a>
-                @endcan
+                
                 <a href="{{ route('app.rfqs.index') }}" @class(['flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium mb-1 transition-colors', 'bg-blue-50 text-blue-700' => request()->routeIs('app.rfqs.*'), 'text-gray-600 hover:bg-gray-50 hover:text-gray-900' => !request()->routeIs('app.rfqs.*')])>
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l-3-3m3 3l3-3"/></svg>
                     RFQs

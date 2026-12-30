@@ -83,7 +83,8 @@
                 <div class="mt-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">{{ session('status') }}</div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-4" x-data="{ show: false, busy: false }" @submit="busy = true">
+            @if(session('success'))<p class="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ session('success') }}</p>@endif
+                <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-4" x-data="{ show: false, busy: false }" @submit="busy = true">
                     @csrf
     
                     <div>
@@ -97,7 +98,7 @@
                     </div>
     
                     <div>
-                        <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+                        <div class="flex items-center justify-between"><label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label><a href="{{ route('password.request') }}" class="mb-1.5 text-sm text-blue-600 hover:underline">Forgot password?</a></div>
                         <div class="relative">
                             <svg class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                             <input id="password" :type="show ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password"

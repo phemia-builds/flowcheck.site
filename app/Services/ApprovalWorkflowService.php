@@ -8,10 +8,12 @@ use App\Models\BudgetLine;
 use App\Models\PurchaseRequest;
 use App\Models\User;
 use App\Notifications\PurchaseRequestApproved;
+use App\Notifications\PurchaseRequestReadyForProcurement;
 use App\Notifications\PurchaseRequestRejected;
 use App\Notifications\PurchaseRequestSubmitted;
 use App\Support\Notifier;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Routes purchase requests through the organisation's approval chain.
@@ -46,6 +48,15 @@ class ApprovalWorkflowService
 
         $step = $steps[$stepIndex];
 
+        // "Department head" means the head of the requester's own department.
+        if (empty($step['user_id']) && ($step['role'] ?? null) === 'department_head') {
+            $headId = $pr->department?->manager_id;
+
+            return $headId
+                ? User::where('organisation_id', $pr->organisation_id)->where('is_active', true)->find($headId)
+                : null;
+        }
+
         if (!empty($step['user_id'])) {
             $user = User::where('organisation_id', $pr->organisation_id)
                 ->where('is_active', true)
@@ -76,20 +87,44 @@ class ApprovalWorkflowService
         return count($this->getApplicableWorkflow($pr)?->steps ?? []);
     }
 
+    /** The workflow step currently awaiting a decision, or null. */
+    public function currentStep(PurchaseRequest $pr): ?array
+    {
+        return array_values($this->getApplicableWorkflow($pr)?->steps ?? [])[(int) $pr->approval_step] ?? null;
+    }
+
+    public function isBudgetStep(PurchaseRequest $pr): bool
+    {
+        return $pr->status === 'under_review' && ($this->currentStep($pr)['type'] ?? null) === 'budget';
+    }
+
+    /** Budget lines Finance can charge this request to. */
+    public function budgetLinesFor(PurchaseRequest $pr)
+    {
+        return BudgetLine::where('organisation_id', $pr->organisation_id)
+            ->where('department_id', $pr->department_id)
+            ->where('fiscal_year', (string) now()->year)
+            ->orderBy('category')
+            ->get();
+    }
+
     /**
-     * Start the chain. Returns the first approver, or null when no workflow
-     * applies (the request is then approved directly).
+     * Start the chain and return the first approver. A request with no
+     * workflow, or a step with nobody to act on it, is stopped; nothing is
+     * ever approved without a person approving it.
      */
-    public function start(PurchaseRequest $pr): ?User
+    public function start(PurchaseRequest $pr): User
     {
         $pr->approval_step = 0;
-        $approver = $this->approverForStep($pr, 0);
 
-        if ($approver) {
-            $pr->update(['status' => 'under_review', 'approval_step' => 0, 'current_approver_id' => $approver->id]);
-        } else {
-            $pr->update(['status' => 'approved', 'approval_step' => 0, 'current_approver_id' => null]);
+        if ($this->totalSteps($pr) === 0) {
+            throw ValidationException::withMessages([
+                'approval' => 'No approval workflow covers this department and amount yet. Ask your administrator to add one under Settings, Workflows.',
+            ]);
         }
+
+        $approver = $this->approverForStep($pr, 0) ?? $this->noApprover($pr, 0);
+        $pr->update(['status' => 'under_review', 'approval_step' => 0, 'current_approver_id' => $approver->id]);
 
         return $approver;
     }
@@ -101,15 +136,27 @@ class ApprovalWorkflowService
     public function moveToNextStep(PurchaseRequest $pr): ?User
     {
         $next = (int) $pr->approval_step + 1;
-        $approver = $this->approverForStep($pr, $next);
 
-        if ($approver) {
-            $pr->update(['approval_step' => $next, 'current_approver_id' => $approver->id]);
-        } else {
+        if ($next >= $this->totalSteps($pr)) {
             $pr->update(['status' => 'approved', 'current_approver_id' => null]);
+
+            return null;
         }
 
+        $approver = $this->approverForStep($pr, $next) ?? $this->noApprover($pr, $next);
+        $pr->update(['approval_step' => $next, 'current_approver_id' => $approver->id]);
+
         return $approver;
+    }
+
+    private function noApprover(PurchaseRequest $pr, int $stepIndex): never
+    {
+        $step = array_values($this->getApplicableWorkflow($pr)->steps)[$stepIndex];
+        $who = ucwords(str_replace('_', ' ', $step['role'] ?? 'the chosen user'));
+
+        throw ValidationException::withMessages([
+            'approval' => 'Nobody can act on step ' . ($stepIndex + 1) . " ({$who}). Ask your administrator to set the department head or give a user that role.",
+        ]);
     }
 
     public function logApproval(PurchaseRequest $pr, User $approver, string $action, ?string $comments = null): ApprovalLog
@@ -125,18 +172,22 @@ class ApprovalWorkflowService
     }
 
     /**
-     * Record an approval by the current approver, advance the chain, commit
-     * budget on final approval and notify the next person. Returns the next
-     * approver, or null when the request is now fully approved.
+     * Record an approval by the current approver, reserve budget if this is
+     * the budget step, advance the chain and notify the next person. Returns
+     * the next approver, or null when the request is now fully approved.
      */
-    public function approve(PurchaseRequest $pr, User $approver, ?string $comments = null): ?User
+    public function approve(PurchaseRequest $pr, User $approver, ?string $comments = null, ?string $budgetLineId = null): ?User
     {
-        $next = DB::transaction(function () use ($pr, $approver, $comments) {
+        $next = DB::transaction(function () use ($pr, $approver, $comments, $budgetLineId) {
+            if ($this->isBudgetStep($pr)) {
+                $this->reserveBudget($pr, $budgetLineId);
+            }
             $this->logApproval($pr, $approver, 'approved', $comments);
             $next = $this->moveToNextStep($pr);
-            if (!$next) {
+            if (!$next && !$pr->budget_line_id) {
                 $this->commitBudget($pr);
             }
+
             return $next;
         });
 
@@ -144,6 +195,7 @@ class ApprovalWorkflowService
             Notifier::send($next, new PurchaseRequestSubmitted($pr));
         } else {
             Notifier::send($pr->requester, new PurchaseRequestApproved($pr));
+            $this->notifyProcurement($pr);
         }
 
         return $next;
@@ -151,9 +203,107 @@ class ApprovalWorkflowService
 
     public function reject(PurchaseRequest $pr, User $approver, ?string $comments = null): void
     {
-        $this->logApproval($pr, $approver, 'rejected', $comments);
-        $pr->update(['status' => 'rejected', 'current_approver_id' => null]);
+        DB::transaction(function () use ($pr, $approver, $comments) {
+            $this->logApproval($pr, $approver, 'rejected', $comments);
+            $this->releaseBudget($pr);
+            $pr->update(['status' => 'rejected', 'current_approver_id' => null]);
+        });
         Notifier::send($pr->requester, new PurchaseRequestRejected($pr, $comments));
+    }
+
+    private function reserveBudget(PurchaseRequest $pr, ?string $budgetLineId): void
+    {
+        $line = $budgetLineId
+            ? BudgetLine::where('organisation_id', $pr->organisation_id)
+                ->where('department_id', $pr->department_id)
+                ->where('fiscal_year', (string) now()->year)
+                ->lockForUpdate()
+                ->find($budgetLineId)
+            : null;
+
+        if (!$line) {
+            throw ValidationException::withMessages([
+                'budget_line_id' => 'Choose a budget line for this department before approving.',
+            ]);
+        }
+
+        $available = (float) $line->allocated_amount - (float) $line->committed_amount - (float) $line->spent_amount;
+        if ((float) $pr->total_estimated_amount > $available) {
+            throw ValidationException::withMessages([
+                'budget_line_id' => sprintf('Not enough budget: ZMW %s is available on "%s".', number_format(max($available, 0), 2), $line->category),
+            ]);
+        }
+
+        $line->increment('committed_amount', $pr->total_estimated_amount);
+        $pr->update(['budget_line_id' => $line->id]);
+    }
+
+    private function releaseBudget(PurchaseRequest $pr): void
+    {
+        if (!$pr->budget_line_id) {
+            return;
+        }
+
+        BudgetLine::where('id', $pr->budget_line_id)->decrement('committed_amount', $pr->total_estimated_amount);
+        $pr->update(['budget_line_id' => null]);
+    }
+
+    /** Tell Procurement a request is theirs now (admins if there is no procurement user). */
+    private function notifyProcurement(PurchaseRequest $pr): void
+    {
+        $users = fn (array $roles) => User::where('organisation_id', $pr->organisation_id)
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $roles))
+            ->get();
+
+        $to = $users(['procurement_manager', 'procurement_officer']);
+        if ($to->isEmpty()) {
+            $to = $users(['org_admin']);
+        }
+
+        Notifier::send($to, new PurchaseRequestReadyForProcurement($pr));
+    }
+
+    /**
+     * Every stage of a request, for the progress tracker.
+     *
+     * @return array<int, array{label: string, who: ?string, state: string}>
+     *         state: done | current | upcoming | rejected
+     */
+    public function stages(PurchaseRequest $pr): array
+    {
+        $status = $pr->status;
+        $finished = in_array($status, ['approved', 'converted_to_po'], true);
+        $stages = [[
+            'label' => 'Request raised',
+            'who'   => $pr->requester?->name,
+            'state' => $status === 'draft' ? 'current' : 'done',
+        ]];
+
+        $logs = $pr->approvalLogs->keyBy('step_number');
+        foreach (array_values($this->getApplicableWorkflow($pr)?->steps ?? []) as $i => $step) {
+            $log = $logs->get($i + 1);
+            $state = match (true) {
+                $log?->action === 'rejected' => 'rejected',
+                $log !== null || $finished => 'done',
+                $status === 'under_review' && (int) $pr->approval_step === $i => 'current',
+                default => 'upcoming',
+            };
+            $role = empty($step['user_id']) ? ucwords(str_replace('_', ' ', $step['role'] ?? '')) : '';
+            $stages[] = [
+                'label' => ($step['type'] ?? null) === 'budget' ? 'Budget allocation' : ($role ? "{$role} approval" : 'Approval'),
+                'who'   => $log?->approver?->name ?? $this->approverForStep($pr, $i)?->name,
+                'state' => $state,
+            ];
+        }
+
+        $stages[] = [
+            'label' => 'Procurement',
+            'who'   => null,
+            'state' => $status === 'converted_to_po' ? 'done' : ($status === 'approved' ? 'current' : 'upcoming'),
+        ];
+
+        return $stages;
     }
 
     /** Reserve the approved amount against the department's budget for this year. */

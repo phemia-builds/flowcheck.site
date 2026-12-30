@@ -4,11 +4,18 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 Purchase Requests
             </h2>
+            @can('create_purchase_requests')
             <a href="{{ route('app.purchase-requests.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
                 New Purchase Request
             </a>
+            @endcan
         </div>
     </x-slot>
+
+    <div class="flex gap-4 mb-4 text-sm">
+        <a href="{{ route('app.purchase-requests.index') }}" class="{{ request('queue') ? 'text-gray-500' : 'font-semibold text-blue-700' }}">All requests</a>
+        <a href="{{ route('app.purchase-requests.index', ['queue' => 'procurement']) }}" class="{{ request('queue') === 'procurement' ? 'font-semibold text-blue-700' : 'text-gray-500' }}">Ready for procurement</a>
+    </div>
 
     <div class="bg-white rounded-lg shadow">
         <table class="min-w-full divide-y divide-gray-200">

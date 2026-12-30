@@ -138,7 +138,7 @@ class ProcurementTools
             'committed_spend_ytd' => $total,
             'local_content_spend_ytd' => $local,
             'local_content_pct' => $total > 0 ? round($local / $total * 100, 1) : 0,
-            'local_content_target_pct' => (float) ($org->settings['local_content_target_pct'] ?? 20),
+            'local_content_target_pct' => \App\Support\LocalContent::target($org),
         ];
     }
 
@@ -209,6 +209,10 @@ class ProcurementTools
         $pr = $this->findPr($a, $user);
         if (!$user->can('approve', $pr)) {
             throw new ToolError("{$pr->pr_number} is not waiting on your approval (status: {$pr->status}, waiting on: " . ($pr->currentApprover?->name ?? 'nobody') . ').');
+        }
+
+        if ($this->approvals->isBudgetStep($pr)) {
+            throw new ToolError("{$pr->pr_number} is waiting for budget allocation. Choose the budget line in the web app.");
         }
 
         Auth::setUser($user);
@@ -341,7 +345,7 @@ class ProcurementTools
         $pos = $this->committedPos($user, $from, $to);
         $total = (float) $pos->sum('total_amount');
         $local = (float) $pos->filter(fn ($po) => $po->vendor?->isLocalContent())->sum('total_amount');
-        $target = (float) ($user->organisation->settings['local_content_target_pct'] ?? 20);
+        $target = \App\Support\LocalContent::target($user->organisation);
 
         $split = fn ($set) => [
             'amount' => (float) $set->sum('total_amount'),

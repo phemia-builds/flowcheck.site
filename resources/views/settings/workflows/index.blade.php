@@ -29,7 +29,7 @@
                                 <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                             @endif
                             <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
-                                Step {{ $step['step'] }}: {{ ucwords(str_replace('_',' ', $step['role'] ?? $step['approver_type'])) }}
+                                Step {{ $step['step'] }}: {{ ($step['type'] ?? null) === 'budget' ? 'Budget, ' : '' }}{{ ucwords(str_replace('_',' ', $step['role'] ?? $step['approver_type'])) }}
                             </span>
                         </div>
                         @endforeach

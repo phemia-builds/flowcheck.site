@@ -45,6 +45,13 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ZRA Smart Invoice Mark ID</label>
+                    <input type="text" name="smart_invoice_mark_id" value="{{ old('smart_invoice_mark_id') }}" maxlength="100"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p class="text-xs text-gray-500 mt-1">Printed with the QR code. Needed to claim input VAT.</p>
+                </div>
+
+                <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Total Amount (ZMW) <span class="text-red-500">*</span></label>
                     <input type="number" name="total_amount" value="{{ old('total_amount') }}" required
                         step="0.01" min="0.01"

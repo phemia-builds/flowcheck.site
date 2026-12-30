@@ -127,6 +127,12 @@ class RolesAndPermissionsSeeder extends Seeder
             'view_budgets','view_reports',
         ]);
 
+        // requester: ordinary staff in any department
+        $requester = Role::firstOrCreate(['name' => 'requester', 'guard_name' => 'web']);
+        $requester->syncPermissions([
+            'create_purchase_requests','view_purchase_requests','update_purchase_requests','submit_purchase_requests',
+        ]);
+
         // vendor_portal (read-only placeholder)
         $vendorPortal = Role::firstOrCreate(['name' => 'vendor_portal', 'guard_name' => 'web']);
         $vendorPortal->syncPermissions(['view_rfqs','view_purchase_orders']);

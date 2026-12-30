@@ -88,12 +88,13 @@ class UserManagementController extends Controller
     public function processInvitation(Request $request, string $token): RedirectResponse
     {
         $request->validate([
+            'name'     => ['nullable', 'string', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         $user = User::where('invitation_token', $token)->firstOrFail();
 
-        $user->update([
+        $user->update(array_filter($request->only('name')) + [
             'password'         => Hash::make($request->password),
             'is_active'        => true,
             'invitation_token' => null,

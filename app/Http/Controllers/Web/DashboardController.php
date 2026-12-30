@@ -82,7 +82,29 @@ class DashboardController extends Controller
             ->get(['id', 'vendor_id', 'total_amount']);
         $localSpend = $ytdPos->filter(fn ($po) => $po->vendor?->isLocalContent())->sum('total_amount');
         $localContentPct = $totalSpend > 0 ? round($localSpend / $totalSpend * 100, 1) : 0;
-        $localContentTarget = (float) ($org->settings['local_content_target_pct'] ?? 20);
+        $localContentTarget = \App\Support\LocalContent::target($org);
+
+        // Unpaid invoices with no ZRA Smart Invoice Mark ID: input VAT on these cannot be claimed.
+        $noMarkId = Invoice::where('organisation_id', $org->id)->where('status', '!=', 'paid')->whereNull('smart_invoice_mark_id');
+        $noMarkIdCount = (clone $noMarkId)->count();
+        $noMarkIdValue = (clone $noMarkId)->sum('total_amount');
+
+        // What a new company still has to set up before requests can flow.
+        $setup = [];
+        if ($user->can('manage_settings')) {
+            $departments = Department::where('organisation_id', $org->id);
+            $setup = [
+                ['Add your departments', (clone $departments)->exists(), route('app.settings.departments.index')],
+                ['Give every department a head', (clone $departments)->exists() && !(clone $departments)->whereNull('manager_id')->exists(), route('app.settings.departments.index')],
+                ['Invite your team, including a finance officer', \App\Models\User::where('organisation_id', $org->id)->whereHas('roles', fn ($q) => $q->where('name', 'finance_officer'))->exists(), route('app.settings.users.index')],
+                ['Set this year\'s budgets', \App\Models\BudgetLine::where('organisation_id', $org->id)->where('fiscal_year', (string) now()->year)->exists(), route('app.budgets.index')],
+                ['Create an approval workflow', \App\Models\ApprovalWorkflow::where('organisation_id', $org->id)->exists(), route('app.settings.workflows.index')],
+                ['Register and approve a supplier', Vendor::where('organisation_id', $org->id)->where('is_approved', true)->exists(), route('app.vendors.index')],
+            ];
+            if (!collect($setup)->contains(fn ($s) => !$s[1])) {
+                $setup = [];
+            }
+        }
 
         $onHold = Invoice::where('organisation_id', $org->id)->where('status', 'discrepancy');
         $onHoldCount = (clone $onHold)->count();
@@ -97,6 +119,9 @@ class DashboardController extends Controller
             ->get();
 
         return view('analytics.dashboard', compact(
+            'noMarkIdCount',
+            'noMarkIdValue',
+            'setup',
             'localSpend',
             'localContentPct',
             'localContentTarget',

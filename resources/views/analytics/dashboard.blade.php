@@ -1,4 +1,21 @@
 <x-app-layout>
+    @if($setup)
+        <div class="mb-6 bg-white rounded-lg border border-blue-200 shadow-sm p-5">
+            <h2 class="text-sm font-semibold text-gray-900">Finish setting up ({{ collect($setup)->filter(fn ($s) => $s[1])->count() }} of {{ count($setup) }} done)</h2>
+            <ul class="mt-3 grid gap-2 md:grid-cols-2 text-sm">
+                @foreach($setup as [$label, $done, $url])
+                    <li><a href="{{ $url }}" class="{{ $done ? 'text-gray-400 line-through' : 'text-blue-700 hover:underline' }}">{{ $label }}</a></li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    @if($noMarkIdCount)
+        <a href="{{ route('app.invoices.index') }}" class="mb-6 block rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <strong>{{ $noMarkIdCount }} unpaid {{ \Illuminate\Support\Str::plural('invoice', $noMarkIdCount) }}</strong> worth ZMW {{ number_format($noMarkIdValue, 2) }} {{ $noMarkIdCount === 1 ? 'has' : 'have' }} no ZRA Smart Invoice Mark ID. Input VAT cannot be claimed without one.
+        </a>
+    @endif
+
     <div class="flex items-center justify-between mb-6">
         <h1 class="text-2xl font-semibold text-gray-900">Dashboard</h1>
         <p class="text-sm text-gray-400">{{ now()->format('l, F j, Y') }}</p>
